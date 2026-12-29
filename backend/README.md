@@ -17,6 +17,10 @@ O [script completo](database/001_usuarios.sql) funciona em banco vazio e na últ
 
 Se a base já tem `mimo.usuarios`, o mesmo script acrescenta rendas, débitos e os vínculos das parcelas. A marca memimei mantém os nomes técnicos do esquema e da conexão. Não é preciso renomear o banco.
 
+Se uma execução anterior parou com o erro `42701` em `numero_parcela`, atualize o código e rode `--migrar` novamente. Mantenha a coluna e os lançamentos existentes. Para bases que receberam `001__cartoes_e_parcelas.sql`, o script confere as parcelas, converte as compras em débitos e reutiliza os lançamentos originais. O primeiro vencimento vem da primeira parcela. A tabela `mimo.compras_parceladas_legado` guarda a compra original para consulta. As edições posteriores ficam em `mimo.debitos_automaticos`.
+
+Se a conferência indicar parcelas incompletas ou divergentes, a transação é cancelada. Confira os registros da compra antes de tentar novamente.
+
 Feche o app durante a migração. Se houver nomes de perfil repetidos entre famílias, diferencie os apelidos antes de migrar. A operação usa uma transação e interrompe a atualização se detectar tabelas em inglês misturadas às brasileiras. Reaplicar o script no esquema atualizado preserva os registros existentes.
 
 ## 2. Configurar e migrar

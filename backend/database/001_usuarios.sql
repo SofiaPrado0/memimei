@@ -320,16 +320,67 @@ CREATE TABLE IF NOT EXISTS mimo.lancamentos (
         ON DELETE SET NULL (id_meta_contas)
 );
 
+DO $parcelas$
+BEGIN
+    IF NOT EXISTS (
+        SELECT FROM pg_constraint
+        WHERE conrelid = 'mimo.lancamentos'::regclass AND conname = 'parcela_da_compra'
+    ) THEN
+        RETURN;
+    END IF;
+
+    LOCK TABLE mimo.compras_parceladas, mimo.lancamentos IN ACCESS EXCLUSIVE MODE;
+    IF EXISTS (
+        SELECT FROM mimo.compras_parceladas c
+        LEFT JOIN mimo.lancamentos l
+            ON l.id_usuario = c.id_perfil AND l.id_compra_parcelada = c.id
+        GROUP BY c.id_perfil, c.id
+        HAVING count(l.id) <> c.quantidade_parcelas
+            OR sum(l.valor_centavos) <> c.valor_total_centavos
+            OR bool_or(l.total_parcelas <> c.quantidade_parcelas OR l.id_conta <> c.id_cartao
+                OR l.id_categoria <> c.id_categoria OR l.data_lancamento <> l.data_vencimento_fatura)
+    ) THEN
+        RAISE EXCEPTION 'Há compras antigas com parcelas incompletas ou divergentes. Confira os lançamentos antes de migrar.';
+    END IF;
+
+    DROP TRIGGER IF EXISTS agendar_parcelas ON mimo.debitos_automaticos;
+    INSERT INTO mimo.debitos_automaticos (
+        id_usuario, id, descricao, id_conta, id_categoria, primeiro_vencimento,
+        total_centavos, quantidade_parcelas, parcelas_ativas, criado_em, atualizado_em
+    )
+    SELECT c.id_perfil, c.id, c.descricao, c.id_cartao, c.id_categoria, l.data_lancamento,
+           c.valor_total_centavos, c.quantidade_parcelas, c.quantidade_parcelas, c.criado_em, c.criado_em
+    FROM mimo.compras_parceladas c
+    JOIN mimo.lancamentos l ON l.id_usuario = c.id_perfil AND l.id_compra_parcelada = c.id
+    WHERE l.numero_parcela = 1;
+
+    ALTER TABLE mimo.lancamentos DROP CONSTRAINT dados_parcela_validos, DROP CONSTRAINT parcela_da_compra;
+    DROP INDEX IF EXISTS mimo.parcela_unica_por_compra;
+    ALTER TABLE mimo.lancamentos RENAME COLUMN id_compra_parcelada TO id_debito;
+    ALTER TABLE mimo.lancamentos RENAME COLUMN total_parcelas TO total_parcelas_original;
+    ALTER TABLE mimo.compras_parceladas DROP CONSTRAINT compra_parcelada_cartao;
+    ALTER TABLE mimo.compras_parceladas RENAME TO compras_parceladas_legado;
+END;
+$parcelas$;
+
 DO $integridade$
 BEGIN
     IF NOT EXISTS (SELECT FROM pg_constraint WHERE conrelid = 'mimo.lancamentos'::regclass AND conname = 'debito_da_parcela') THEN
         DROP VIEW IF EXISTS mimo.extrato;
         ALTER TABLE mimo.lancamentos
-            ADD COLUMN id_debito text,
-            ADD COLUMN numero_parcela integer,
+            ADD COLUMN IF NOT EXISTS id_debito text,
+            ADD COLUMN IF NOT EXISTS numero_parcela integer,
             ADD CONSTRAINT debito_da_parcela FOREIGN KEY (id_usuario, id_debito)
-                REFERENCES mimo.debitos_automaticos (id_usuario, id) ON DELETE CASCADE,
-            ADD CONSTRAINT parcela_unica UNIQUE (id_usuario, id_debito, numero_parcela),
+                REFERENCES mimo.debitos_automaticos (id_usuario, id) ON DELETE CASCADE;
+    END IF;
+
+    IF NOT EXISTS (SELECT FROM pg_constraint WHERE conrelid = 'mimo.lancamentos'::regclass AND conname = 'parcela_unica') THEN
+        ALTER TABLE mimo.lancamentos
+            ADD CONSTRAINT parcela_unica UNIQUE (id_usuario, id_debito, numero_parcela);
+    END IF;
+
+    IF NOT EXISTS (SELECT FROM pg_constraint WHERE conrelid = 'mimo.lancamentos'::regclass AND conname = 'parcela_valida') THEN
+        ALTER TABLE mimo.lancamentos
             ADD CONSTRAINT parcela_valida CHECK (
                 (id_debito IS NULL AND numero_parcela IS NULL) OR
                 (id_debito IS NOT NULL AND numero_parcela IS NOT NULL AND numero_parcela BETWEEN 1 AND 120
