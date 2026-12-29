@@ -20,10 +20,10 @@ export function Header() {
       <Image source={art.header} resizeMode="stretch" style={styles.art} />
       <View style={styles.logo}>
         <Image
-          accessibilityLabel="Mimo"
+          accessibilityLabel="memimei"
           source={art.brand}
           resizeMode="contain"
-          style={{ width: compact ? 71 : 87, height: 35 }}
+          style={{ width: '100%', maxWidth: 134, height: 38 }}
         />
       </View>
       <Tap
@@ -63,7 +63,7 @@ export function Header() {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 15 },
   art: { position: 'absolute', width: '100%', height: '100%', top: 0, left: 0 },
-  logo: { flex: 1, minWidth: 62 },
+  logo: { flex: 1, minWidth: 85 },
   month: {
     flexDirection: 'row',
     gap: 5,

@@ -67,7 +67,7 @@ export function SavingsSheet() {
       <View style={styles.method}>
         <Button
           kind="link"
-          title="Como o Mimo calcula?"
+          title="Como o memimei calcula?"
           icon={expanded ? 'down' : 'next'}
           onPress={() => setExpanded(!expanded)}
         />
@@ -79,8 +79,9 @@ export function SavingsSheet() {
             </Typography>
             {current && (
               <Typography variant="caption">
-                O Mimo divide o valor livre no início do dia pelos dias restantes do mês, incluindo
-                hoje. Depois desconta os gastos de hoje que ficaram fora das contas previstas.
+                O memimei divide o valor livre no início do dia pelos dias restantes do mês,
+                incluindo hoje. Depois desconta os gastos de hoje que ficaram fora das contas
+                previstas.
               </Typography>
             )}
             {current && (
@@ -95,7 +96,7 @@ export function SavingsSheet() {
               </Typography>
             )}
             <Typography variant="caption">
-              A meta vale apenas para este mês. O Mimo ajuda a planejar e não movimenta dinheiro.
+              A meta vale apenas para este mês. O memimei ajuda a planejar e não movimenta dinheiro.
             </Typography>
           </>
         )}

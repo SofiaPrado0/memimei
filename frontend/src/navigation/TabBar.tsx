@@ -9,6 +9,7 @@ import type { Tab } from './routes'
 const labels: Record<Tab, string> = {
   home: 'Início',
   cards: 'Cartões',
+  debits: 'Débitos',
   list: 'Extrato',
   stats: 'Resumo',
 }
@@ -32,7 +33,7 @@ function TabButton({ id }: { id: Tab }) {
         color={color}
         fill={active ? (dark ? '#621529' : colors.accent) : 'none'}
       />
-      <Typography variant="small" color={color}>
+      <Typography variant="small" fit color={color} style={styles.caption}>
         {labels[id]}
       </Typography>
     </Tap>
@@ -44,6 +45,7 @@ export function TabBar() {
   const { open, tab, card, filters } = useWorkspace()
   const compact = useWindowDimensions().height < 700
   function add() {
+    if (tab === 'debits') return open({ name: 'debit' })
     open({
       name: 'transaction',
       paymentId: tab === 'cards' ? card?.id : filters.paymentId,
@@ -54,6 +56,7 @@ export function TabBar() {
     <View style={[styles.bar, { backgroundColor: colors.nav, borderColor: colors.outline }]}>
       <TabButton id="home" />
       <TabButton id="cards" />
+      <TabButton id="debits" />
       <View style={styles.slot}>
         <View
           style={[
@@ -62,7 +65,7 @@ export function TabBar() {
           ]}
         >
           <Tap
-            accessibilityLabel="Novo lançamento"
+            accessibilityLabel={tab === 'debits' ? 'Adicionar débito' : 'Novo lançamento'}
             onPress={add}
             style={[
               styles.add,
@@ -89,8 +92,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 5,
   },
   tab: { flex: 1, gap: 2, height: 62 },
-  slot: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  slot: { width: 56, alignItems: 'center', justifyContent: 'center' },
+  caption: { fontSize: 11.5 },
   shadow: { borderRadius: 32, paddingBottom: 3 },
-  compact: { width: 51, height: 51 },
-  add: { width: 57, height: 57, borderRadius: 31, borderWidth: 2 },
+  compact: { width: 45, height: 45 },
+  add: { width: 51, height: 51, borderRadius: 31, borderWidth: 2 },
 })

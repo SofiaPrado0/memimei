@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { BackHandler, ScrollView, StyleSheet, useWindowDimensions } from 'react-native'
 import { CardsScreen } from '@/features/cards/CardsScreen'
+import { DebitsScreen } from '@/features/debits/DebitsScreen'
 import { HomeScreen } from '@/features/home/HomeScreen'
 import { SummaryScreen } from '@/features/summary/SummaryScreen'
 import { TransactionsScreen } from '@/features/transactions/TransactionsScreen'
@@ -9,7 +10,7 @@ import { Header } from './Header'
 import { SheetRouter } from './SheetRouter'
 import { TabBar } from './TabBar'
 
-const screens = { home: HomeScreen, cards: CardsScreen, stats: SummaryScreen }
+const screens = { home: HomeScreen, cards: CardsScreen, debits: DebitsScreen, stats: SummaryScreen }
 
 export function Workspace() {
   const compact = useWindowDimensions().height < 700

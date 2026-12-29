@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import type { UsersState } from '@/domain/models'
+import { emptyLedger, type UsersState } from '@/domain/models'
 import { initialUsers, usersReducer, type UserAction } from '@/domain/users'
 import { migrateLocal } from './legacy'
 import { connected, loadRemote, persistRemote } from './userApi'
@@ -9,7 +9,10 @@ const activeKey = '@mimo/remote-user/v1'
 
 export async function loadLocal(): Promise<UsersState> {
   const raw = await AsyncStorage.getItem(key)
-  if (raw) return JSON.parse(raw)
+  if (raw) {
+    const saved: UsersState = JSON.parse(raw)
+    return { ...saved, profiles: saved.profiles.map((p) => ({ ...emptyLedger(), ...p })) }
+  }
   const legacy = await AsyncStorage.getItem('@mimo/local-family/v1')
   return legacy ? migrateLocal(legacy) : initialUsers
 }

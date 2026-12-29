@@ -16,7 +16,7 @@ public class BancoFactAttribute : FactAttribute
     }
 }
 
-public class FluxoFinanceiroTests : IAsyncLifetime
+public partial class FluxoFinanceiroTests : IAsyncLifetime
 {
     private readonly string conexao = Environment.GetEnvironmentVariable("MIMO_TEST_CONNECTION")!;
     private readonly string id = Guid.NewGuid().ToString("N");

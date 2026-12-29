@@ -15,7 +15,8 @@ import { Frame } from '@/components/Frame'
 import { Typography } from '@/components/Typography'
 import { connected } from '@/data/userApi'
 import { mockLedger } from '@/data/mockLedger'
-import { localDate } from '@/domain/dates'
+import { localDate, monthOf } from '@/domain/dates'
+import { parseCents } from '@/domain/money'
 import { createId, emptyLedger, type Profile, type ThemeId } from '@/domain/models'
 import { isNameTaken } from '@/domain/text'
 import { useUsers } from '@/state/UsersProvider'
@@ -32,6 +33,7 @@ interface Props {
 export function WelcomeScreen({ current, onFinish }: Props) {
   const { users, dispatch } = useUsers()
   const [name, setName] = useState('')
+  const [income, setIncome] = useState('')
   const [error, setError] = useState('')
   const [themeId, setThemeId] = useState<ThemeId>(current?.themeId ?? 'kitty')
   const { height } = useWindowDimensions()
@@ -44,6 +46,11 @@ export function WelcomeScreen({ current, onFinish }: Props) {
     if (isNameTaken(users.profiles, clean))
       return setError('Esse nome já está em uso. Tente outro apelido.')
     const ledger = demo ? mockLedger(localDate()) : emptyLedger()
+    if (!demo && income.trim()) {
+      const cents = parseCents(income)
+      if (cents === null) return setError('Confira o valor da renda mensal.')
+      ledger.monthlyIncomes[monthOf(localDate())] = cents
+    }
     if (
       !(await dispatch({
         type: 'addProfile',
@@ -79,9 +86,9 @@ export function WelcomeScreen({ current, onFinish }: Props) {
               <Backdrop />
               <Image
                 source={art.brand}
-                style={[styles.brand, { width: compact ? 122 : 152 }]}
+                style={[styles.brand, { width: compact ? 155 : 191 }]}
                 resizeMode="contain"
-                accessibilityLabel="Mimo"
+                accessibilityLabel="memimei"
               />
               {current && (
                 <View style={styles.close}>
@@ -108,6 +115,14 @@ export function WelcomeScreen({ current, onFinish }: Props) {
                   setName(value)
                   setError('')
                 }}
+              />
+              <Field
+                label="Renda mensal líquida (opcional)"
+                value={income}
+                keyboardType="decimal-pad"
+                maxLength={14}
+                placeholder="R$ 0,00"
+                onChangeText={setIncome}
                 onSubmitEditing={() => create()}
               />
               <View style={styles.options}>

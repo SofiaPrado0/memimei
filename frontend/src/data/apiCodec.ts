@@ -4,6 +4,7 @@ import {
   emptyLedger,
   walletId,
   type Card,
+  type Debit,
   type Profile,
   type SavingsPlan,
   type ThemeId,
@@ -84,6 +85,32 @@ export function encodePlan(plan: SavingsPlan) {
   }
 }
 
+export function encodeDebit(debit: Debit) {
+  return {
+    id: debit.id,
+    descricao: debit.description,
+    id_conta: debit.accountId,
+    id_categoria: categoryCodes[debit.categoryId],
+    primeiro_vencimento: debit.firstDue,
+    total_centavos: debit.totalCents,
+    quantidade_parcelas: debit.count,
+    parcelas_ativas: debit.activeCount,
+  }
+}
+
+function decodeDebit(item: ReturnType<typeof encodeDebit>): Debit {
+  return {
+    id: item.id,
+    description: item.descricao,
+    accountId: item.id_conta,
+    categoryId: decode(categoryCodes, item.id_categoria),
+    firstDue: item.primeiro_vencimento,
+    totalCents: item.total_centavos,
+    count: item.quantidade_parcelas,
+    activeCount: item.parcelas_ativas,
+  }
+}
+
 export function encodeTransaction(entry: Transaction) {
   const base = {
     id: entry.id,
@@ -116,7 +143,9 @@ export function encodeProfile(profile: Profile) {
     id: profile.id,
     ...encodeSettings(profile),
     cartoes: profile.cards.map(encodeCard),
-    lancamentos: profile.transactions.map(encodeTransaction),
+    rendas_mensais: profile.monthlyIncomes,
+    debitos: profile.debits.map(encodeDebit),
+    lancamentos: profile.transactions.filter((t) => !t.debitId).map(encodeTransaction),
     metas: Object.fromEntries(
       Object.entries(profile.plans).flatMap(([month, plan]) =>
         plan ? [[month, encodePlan(plan)]] : [],
@@ -140,7 +169,12 @@ export interface ApiProfile extends UserSummary {
     saldo_inicial_centavos: number
     saldo_centavos: number
   }[]
-  lancamentos: ReturnType<typeof encodeTransaction>[]
+  rendas_mensais: Record<string, number>
+  debitos: ReturnType<typeof encodeDebit>[]
+  lancamentos: (ReturnType<typeof encodeTransaction> & {
+    id_debito?: string
+    numero_parcela?: number
+  })[]
   metas: Record<string, ReturnType<typeof encodePlan>>
 }
 
@@ -160,6 +194,8 @@ function decodeTransaction(item: ApiProfile['lancamentos'][number]): Transaction
   return {
     ...base,
     categoryId: decode(categoryCodes, item.id_categoria),
+    debitId: item.id_debito,
+    installment: item.numero_parcela,
     method:
       item.forma_pagamento === 'dinheiro'
         ? 'cash'
@@ -171,11 +207,15 @@ function decodeTransaction(item: ApiProfile['lancamentos'][number]): Transaction
 }
 
 export function decodeProfile(item: ApiProfile): Profile {
+  if (!item.rendas_mensais || !Array.isArray(item.debitos))
+    throw new Error('Atualize a API e execute a migração do banco antes de usar o memimei.')
   const wallet = item.contas.find((c) => c.id === walletId)
   if (!wallet) throw new Error('A conta principal está indisponível.')
   return {
     ...decodeSummary(item),
     version: item.versao,
+    debits: item.debitos.map(decodeDebit),
+    monthlyIncomes: item.rendas_mensais,
     openingCents: wallet.saldo_inicial_centavos,
     cards: item.contas
       .filter((c) => c.id !== walletId)

@@ -21,6 +21,12 @@ interface UsersStore {
 
 const Context = createContext<UsersStore | null>(null)
 
+function errorMessage(error: unknown, fallback: string) {
+  return error instanceof Error && !(error instanceof TypeError) && error.name !== 'AbortError'
+    ? error.message
+    : fallback
+}
+
 export function useUsers() {
   const store = useContext(Context)
   if (!store) throw new Error('UsersProvider ausente')
@@ -40,13 +46,15 @@ export function UsersProvider({ children }: PropsWithChildren) {
       .then((data) => {
         if (active) setUsers(data)
       })
-      .catch(() => {
-        if (active)
-          setWarning(
-            connected
-              ? 'Não foi possível abrir o Mimo. Confira a API e a conexão com o banco.'
-              : 'Não foi possível ler os dados locais.',
-          )
+      .catch((error) => {
+        if (!active) return
+        if (!connected) return setWarning('Não foi possível ler os dados locais.')
+        setWarning(
+          errorMessage(
+            error,
+            'Não foi possível abrir o memimei. Confira a API e a conexão com o banco.',
+          ),
+        )
       })
     return () => {
       active = false
@@ -65,11 +73,7 @@ export function UsersProvider({ children }: PropsWithChildren) {
       const fallback = connected
         ? 'Não foi possível confirmar a operação. Confira sua conexão e reabra o usuário.'
         : 'Não foi possível salvar neste aparelho.'
-      setWarning(
-        error instanceof Error && !(error instanceof TypeError) && error.name !== 'AbortError'
-          ? error.message
-          : fallback,
-      )
+      setWarning(errorMessage(error, fallback))
       return false
     } finally {
       pending.current = false

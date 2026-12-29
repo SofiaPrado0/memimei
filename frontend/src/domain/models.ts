@@ -19,6 +19,19 @@ interface Movement {
   description: string
   accountId: string
   amountCents: number
+  debitId?: string
+  installment?: number
+}
+
+export interface Debit {
+  id: string
+  description: string
+  accountId: string
+  categoryId: CategoryId
+  firstDue: string
+  totalCents: number
+  count: number
+  activeCount: number
 }
 
 export type Transaction = Movement &
@@ -35,6 +48,8 @@ export interface SavingsPlan {
 }
 
 export interface Ledger {
+  monthlyIncomes: Record<string, number>
+  debits: Debit[]
   openingCents: number
   transactions: Transaction[]
   cards: Card[]
@@ -58,5 +73,5 @@ export function createId() {
 }
 
 export function emptyLedger(): Ledger {
-  return { openingCents: 0, transactions: [], cards: [], plans: {} }
+  return { openingCents: 0, transactions: [], cards: [], plans: {}, debits: [], monthlyIncomes: {} }
 }

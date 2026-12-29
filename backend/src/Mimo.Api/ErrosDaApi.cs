@@ -29,6 +29,10 @@ public sealed class ErrosDaApi(RequestDelegate next, ILogger<ErrosDaApi> logger)
                 "operacao_valida" => "Confira o tipo, a categoria, a origem e o destino.",
                 "conta_de_origem" or "conta_de_destino" => "Confira as contas deste usuário e seus vínculos.",
                 "categoria_do_tipo_correto" => "A categoria não corresponde ao tipo de lançamento.",
+                "conta_do_debito" => "Confira a conta e os débitos automáticos vinculados a ela.",
+                "categoria_do_debito" => "Escolha uma categoria de saída.",
+                "total_do_debito" => "O total deve cobrir ao menos um centavo por parcela.",
+                "periodo_do_debito" => "Confira as datas de vencimento das parcelas.",
                 _ when erro.SqlState == "23505" => "Este registro já existe.",
                 _ => "Confira os valores e os vínculos informados."
             };
@@ -37,7 +41,7 @@ public sealed class ErrosDaApi(RequestDelegate next, ILogger<ErrosDaApi> logger)
         catch (NpgsqlException erro)
         {
             logger.LogError("Falha do PostgreSQL. Código {Codigo}", erro.SqlState);
-            await Responder(context, 503, "Não foi possível acessar o banco do Mimo.");
+            await Responder(context, 503, "Não foi possível acessar o banco do memimei.");
         }
     }
 

@@ -4,6 +4,7 @@ import {
   decodeProfile,
   decodeSummary,
   encodeCard,
+  encodeDebit,
   encodePlan,
   encodeProfile,
   encodeSettings,
@@ -35,7 +36,7 @@ async function request<T>(
     })
     if (!response.ok) {
       const error = await response.json().catch(() => null)
-      throw new Error(error?.detail ?? 'Falha ao acessar os dados do Mimo.')
+      throw new Error(error?.detail ?? 'Falha ao acessar os dados do memimei.')
     }
     return await response.json()
   } finally {
@@ -77,6 +78,20 @@ export async function persistRemote(before: UsersState, after: UsersState, actio
     return { ...after, profiles: after.profiles.map((p) => (p.id === updated.id ? updated : p)) }
   }
   switch (action.type) {
+    case 'setIncome':
+      return action.incomeCents === undefined
+        ? mutate('/rendas/' + action.month, 'DELETE')
+        : mutate('/rendas/' + action.month, 'PUT', { valor_centavos: action.incomeCents })
+    case 'saveDebit': {
+      const edit = previous.debits.some((d) => d.id === action.debit.id)
+      return mutate(
+        edit ? '/debitos/' + action.debit.id : '/debitos',
+        edit ? 'PUT' : 'POST',
+        encodeDebit(action.debit),
+      )
+    }
+    case 'removeDebit':
+      return mutate('/debitos/' + action.id, 'DELETE')
     case 'setOpening':
     case 'renameProfile':
     case 'changeTheme':

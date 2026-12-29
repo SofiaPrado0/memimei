@@ -87,14 +87,13 @@ export function PlanEditor({ onFinish }: { onFinish: () => void }) {
         onChangeText={setBills}
       />
       <Typography variant="caption">
-        Inclua só o que falta lançar, como aluguel e internet. Ao pagar, marque a saída como conta
-        prevista.
+        Inclua só o que falta lançar. Os débitos automáticos do mês já entram no cálculo.
       </Typography>
       <View style={[styles.preview, { backgroundColor: colors.soft }]}>
         <Typography variant="caption" color={colors.ink} accessibilityLiveRegion="polite">
           {targetCents && pending !== null
             ? recommendation(preview, money)
-            : 'O Mimo desconta a meta e as contas antes de calcular a sugestão diária.'}
+            : 'O memimei desconta a meta e as contas antes de calcular a sugestão diária.'}
         </Typography>
       </View>
       <ErrorMessage message={error} />

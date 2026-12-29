@@ -31,13 +31,13 @@ if (args.Contains("--migrar"))
     var script = Path.Combine(AppContext.BaseDirectory, "database", "001_usuarios.sql");
     await using var command = database.CreateCommand(await File.ReadAllTextAsync(script));
     await command.ExecuteNonQueryAsync();
-    Console.WriteLine("Estrutura do Mimo atualizada.");
+    Console.WriteLine("Estrutura do memimei atualizada.");
     return;
 }
 
 app.UseCors();
 app.UseMiddleware<ErrosDaApi>();
-app.MapGet("/", () => Results.Ok(new { nome = "Mimo" }));
+app.MapGet("/", () => Results.Ok(new { nome = "memimei" }));
 app.MapUsuarios();
 app.Run();
 

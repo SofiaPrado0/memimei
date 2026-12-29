@@ -256,6 +256,40 @@ CREATE TABLE IF NOT EXISTS mimo.metas_economia (
     CONSTRAINT meta_no_inicio_do_mes CHECK (mes_referencia = mimo.inicio_do_mes(mes_referencia))
 );
 
+CREATE TABLE IF NOT EXISTS mimo.rendas_mensais (
+    id_usuario text NOT NULL REFERENCES mimo.usuarios (id) ON DELETE CASCADE,
+    mes_inicio date NOT NULL,
+    valor_centavos integer NOT NULL CHECK (valor_centavos BETWEEN 0 AND 999999999),
+    criado_em timestamptz NOT NULL DEFAULT clock_timestamp(),
+    atualizado_em timestamptz NOT NULL DEFAULT clock_timestamp(),
+    PRIMARY KEY (id_usuario, mes_inicio),
+    CHECK (mes_inicio = mimo.inicio_do_mes(mes_inicio)
+        AND mes_inicio BETWEEN DATE '1900-01-01' AND DATE '2199-12-01')
+);
+
+CREATE TABLE IF NOT EXISTS mimo.debitos_automaticos (
+    id_usuario text NOT NULL REFERENCES mimo.usuarios (id) ON DELETE CASCADE,
+    id text NOT NULL DEFAULT gen_random_uuid()::text CHECK (id ~ '^[a-zA-Z0-9_-]{1,80}$'),
+    descricao text NOT NULL CHECK (length(descricao) <= 60 AND mimo.normalizar_texto(descricao) <> ''),
+    id_conta text NOT NULL,
+    id_categoria text NOT NULL,
+    tipo text GENERATED ALWAYS AS ('saida'::text) STORED,
+    primeiro_vencimento date NOT NULL,
+    total_centavos integer NOT NULL,
+    quantidade_parcelas integer NOT NULL CHECK (quantidade_parcelas BETWEEN 1 AND 120),
+    parcelas_ativas integer NOT NULL CHECK (parcelas_ativas BETWEEN 1 AND quantidade_parcelas),
+    criado_em timestamptz NOT NULL DEFAULT clock_timestamp(),
+    atualizado_em timestamptz NOT NULL DEFAULT clock_timestamp(),
+    PRIMARY KEY (id_usuario, id),
+    CONSTRAINT conta_do_debito FOREIGN KEY (id_usuario, id_conta) REFERENCES mimo.contas (id_usuario, id),
+    CONSTRAINT categoria_do_debito FOREIGN KEY (id_categoria, tipo) REFERENCES mimo.categorias (id, tipo),
+    CONSTRAINT total_do_debito CHECK (total_centavos BETWEEN quantidade_parcelas AND 999999999),
+    CONSTRAINT periodo_do_debito CHECK (primeiro_vencimento >= DATE '1900-01-01'
+        AND primeiro_vencimento + (quantidade_parcelas - 1) * interval '1 month' < DATE '2200-01-01')
+);
+
+CREATE INDEX IF NOT EXISTS debitos_por_conta ON mimo.debitos_automaticos (id_usuario, id_conta);
+
 CREATE TABLE IF NOT EXISTS mimo.lancamentos (
     id_usuario text NOT NULL
         CONSTRAINT usuario_do_lancamento REFERENCES mimo.usuarios (id) ON DELETE CASCADE,
@@ -288,6 +322,21 @@ CREATE TABLE IF NOT EXISTS mimo.lancamentos (
 
 DO $integridade$
 BEGIN
+    IF NOT EXISTS (SELECT FROM pg_constraint WHERE conrelid = 'mimo.lancamentos'::regclass AND conname = 'debito_da_parcela') THEN
+        DROP VIEW IF EXISTS mimo.extrato;
+        ALTER TABLE mimo.lancamentos
+            ADD COLUMN id_debito text,
+            ADD COLUMN numero_parcela integer,
+            ADD CONSTRAINT debito_da_parcela FOREIGN KEY (id_usuario, id_debito)
+                REFERENCES mimo.debitos_automaticos (id_usuario, id) ON DELETE CASCADE,
+            ADD CONSTRAINT parcela_unica UNIQUE (id_usuario, id_debito, numero_parcela),
+            ADD CONSTRAINT parcela_valida CHECK (
+                (id_debito IS NULL AND numero_parcela IS NULL) OR
+                (id_debito IS NOT NULL AND numero_parcela IS NOT NULL AND numero_parcela BETWEEN 1 AND 120
+                    AND tipo = 'saida' AND forma_pagamento IS NULL AND id_meta_contas IS NULL)
+            );
+    END IF;
+
     IF NOT EXISTS (SELECT FROM pg_constraint WHERE conrelid = 'mimo.lancamentos'::regclass AND conname = 'operacao_valida') THEN
         ALTER TABLE mimo.lancamentos
             ADD CONSTRAINT conta_de_origem FOREIGN KEY (id_usuario, id_conta)
@@ -356,6 +405,43 @@ CREATE OR REPLACE TRIGGER atualizar_data_alteracao BEFORE UPDATE ON mimo.metas_e
 CREATE OR REPLACE TRIGGER atualizar_data_alteracao BEFORE UPDATE ON mimo.lancamentos
     FOR EACH ROW EXECUTE FUNCTION mimo.registrar_atualizacao();
 
+CREATE OR REPLACE TRIGGER atualizar_data_alteracao BEFORE UPDATE ON mimo.rendas_mensais
+    FOR EACH ROW EXECUTE FUNCTION mimo.registrar_atualizacao();
+
+CREATE OR REPLACE TRIGGER atualizar_data_alteracao BEFORE UPDATE ON mimo.debitos_automaticos
+    FOR EACH ROW EXECUTE FUNCTION mimo.registrar_atualizacao();
+
+CREATE OR REPLACE FUNCTION mimo.agendar_parcelas()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    DELETE FROM mimo.lancamentos
+    WHERE id_usuario = NEW.id_usuario AND id_debito = NEW.id AND numero_parcela > NEW.parcelas_ativas;
+
+    INSERT INTO mimo.lancamentos AS atual (
+        id_usuario, id_debito, numero_parcela, data_lancamento, descricao,
+        valor_centavos, tipo, id_conta, id_categoria
+    )
+    SELECT NEW.id_usuario, NEW.id, n, (NEW.primeiro_vencimento + (n - 1) * interval '1 month')::date,
+        NEW.descricao, NEW.total_centavos / NEW.quantidade_parcelas
+            + CASE WHEN n <= NEW.total_centavos % NEW.quantidade_parcelas THEN 1 ELSE 0 END,
+        'saida', NEW.id_conta, NEW.id_categoria
+    FROM generate_series(1, NEW.parcelas_ativas) AS parcelas(n)
+    ON CONFLICT ON CONSTRAINT parcela_unica DO UPDATE
+    SET data_lancamento = excluded.data_lancamento, descricao = excluded.descricao,
+        valor_centavos = excluded.valor_centavos, id_conta = excluded.id_conta,
+        id_categoria = excluded.id_categoria
+    WHERE (atual.data_lancamento, atual.descricao, atual.valor_centavos, atual.id_conta, atual.id_categoria)
+        IS DISTINCT FROM (excluded.data_lancamento, excluded.descricao, excluded.valor_centavos,
+                          excluded.id_conta, excluded.id_categoria);
+    RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER agendar_parcelas AFTER INSERT OR UPDATE ON mimo.debitos_automaticos
+    FOR EACH ROW EXECUTE FUNCTION mimo.agendar_parcelas();
+
 CREATE OR REPLACE VIEW mimo.movimentos AS
 SELECT id_usuario, id AS id_lancamento, data_lancamento, id_conta,
        CASE WHEN tipo = 'entrada' THEN valor_centavos ELSE -valor_centavos END AS valor_centavos
@@ -408,6 +494,34 @@ SELECT
     coalesce(p.meta_centavos, 0) AS meta_centavos
 FROM totais t
 FULL JOIN mimo.metas_economia p USING (id_usuario, mes_referencia);
+
+CREATE OR REPLACE FUNCTION mimo.previsao_mensal(p_id_usuario text, p_mes date)
+RETURNS TABLE (
+    renda_centavos integer,
+    debitos_centavos bigint,
+    outras_saidas_centavos bigint,
+    apos_debitos_centavos bigint,
+    sobra_prevista_centavos bigint,
+    percentual_comprometido numeric
+)
+LANGUAGE sql STABLE STRICT
+AS $$
+    WITH despesas AS (
+        SELECT coalesce(sum(valor_centavos) FILTER (WHERE id_debito IS NOT NULL), 0) AS debitos,
+               coalesce(sum(valor_centavos) FILTER (WHERE id_debito IS NULL), 0) AS outras
+        FROM mimo.lancamentos
+        WHERE id_usuario = p_id_usuario AND mes_referencia = mimo.inicio_do_mes(p_mes) AND tipo = 'saida'
+    ), renda AS (
+        SELECT valor_centavos AS valor
+        FROM mimo.rendas_mensais
+        WHERE id_usuario = p_id_usuario AND mes_inicio <= p_mes
+        ORDER BY mes_inicio DESC LIMIT 1
+    )
+    SELECT valor, debitos, outras, valor - debitos, valor - debitos - outras,
+           round(100.0 * debitos / nullif(valor, 0), 1)
+    FROM despesas LEFT JOIN renda ON true
+    WHERE EXISTS (SELECT FROM mimo.usuarios WHERE id = p_id_usuario)
+$$;
 
 CREATE OR REPLACE VIEW mimo.gastos_mensais_por_categoria AS
 WITH gastos AS (
@@ -597,6 +711,18 @@ AS $$
     SELECT jsonb_build_object(
         'id', u.id, 'nome', u.nome, 'id_tema', u.id_tema, 'versao', u.versao,
         'saldo_centavos', s.saldo_centavos,
+        'rendas_mensais', coalesce((
+            SELECT jsonb_object_agg(to_char(r.mes_inicio, 'YYYY-MM'), r.valor_centavos)
+            FROM mimo.rendas_mensais r WHERE r.id_usuario = u.id
+        ), '{}'::jsonb),
+        'debitos', coalesce((
+            SELECT jsonb_agg(jsonb_build_object(
+                'id', d.id, 'descricao', d.descricao, 'id_conta', d.id_conta, 'id_categoria', d.id_categoria,
+                'primeiro_vencimento', d.primeiro_vencimento, 'total_centavos', d.total_centavos,
+                'quantidade_parcelas', d.quantidade_parcelas, 'parcelas_ativas', d.parcelas_ativas
+            ) ORDER BY d.criado_em DESC, d.id)
+            FROM mimo.debitos_automaticos d WHERE d.id_usuario = u.id
+        ), '[]'::jsonb),
         'contas', coalesce((
             SELECT jsonb_agg(jsonb_build_object(
                 'id', a.id_conta, 'nome', c.nome, 'id_estampa', c.id_estampa,
@@ -611,7 +737,8 @@ AS $$
                 'id', t.id, 'data_lancamento', t.data_lancamento, 'descricao', t.descricao,
                 'tipo', t.tipo, 'valor_centavos', t.valor_centavos, 'id_categoria', t.id_categoria,
                 'id_conta', t.id_conta, 'id_conta_destino', t.id_conta_destino,
-                'forma_pagamento', t.forma_pagamento, 'id_meta_contas', t.id_meta_contas
+                'forma_pagamento', t.forma_pagamento, 'id_meta_contas', t.id_meta_contas,
+                'id_debito', t.id_debito, 'numero_parcela', t.numero_parcela
             )) ORDER BY t.data_lancamento DESC, t.criado_em DESC, t.id)
             FROM mimo.lancamentos t WHERE t.id_usuario = u.id
         ), '[]'::jsonb),

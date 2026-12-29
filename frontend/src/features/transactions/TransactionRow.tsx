@@ -19,18 +19,30 @@ export function TransactionRow({ entry, accountId }: { entry: Transaction; accou
   const incoming = isIncome(entry) || (!!accountId && entry.destinationId === accountId)
   const category = entry.categoryId ? categories[entry.categoryId].label : ''
   const method = paymentLabel(entry, profile.cards)
+  const debit = entry.debitId && profile.debits.find((d) => d.id === entry.debitId)
+  const detail = debit ? entry.installment + '/' + debit.count + ' · ' : ''
   const prefix = category && incoming && category !== entry.description ? category + ' · ' : ''
   const sign = hidden || (entry.destinationId && !accountId) ? '' : incoming ? '+ ' : '− '
   const value = sign + money(entry.amountCents)
   return (
     <Tap
-      accessibilityLabel={'Editar ' + entry.description + ', ' + method + ', ' + value}
+      accessibilityLabel={
+        (debit ? 'Ver débito ' : 'Editar ') +
+        entry.description +
+        ', ' +
+        detail +
+        method +
+        ', ' +
+        value
+      }
       style={[
         styles.row,
         { borderColor: colors.line },
         compact && { paddingVertical: 7, minHeight: 54 },
       ]}
-      onPress={() => open({ name: 'transaction', entry })}
+      onPress={() =>
+        debit ? open({ name: 'debitDetails', debit }) : open({ name: 'transaction', entry })
+      }
     >
       {entry.categoryId ? (
         <CategoryBadge id={entry.categoryId} size={compact ? 36 : 42} />
@@ -50,6 +62,7 @@ export function TransactionRow({ entry, accountId }: { entry: Transaction; accou
             numberOfLines={entry.destinationId ? 2 : 1}
             style={styles.method}
           >
+            {detail}
             {prefix}
             {method}
           </Typography>
@@ -64,7 +77,7 @@ export function TransactionRow({ entry, accountId }: { entry: Transaction; accou
       >
         {value}
       </Typography>
-      <Icon name="edit" size={15} color={colors.muted} />
+      <Icon name={debit ? 'debits' : 'edit'} size={debit ? 18 : 15} color={colors.muted} />
     </Tap>
   )
 }

@@ -1,12 +1,12 @@
-# Mimo · Frontend
+# memimei · Frontend
 
-Aplicativo de gestão financeira pessoal em React Native, Expo SDK 58 e TypeScript. O app pode gravar no PostgreSQL pela API do Mimo ou funcionar no modo local com AsyncStorage. As telas usam componentes nativos e os mesmos temas do protótipo.
+Aplicativo de gestão financeira pessoal em React Native, Expo SDK 58 e TypeScript. O app pode gravar no PostgreSQL pela API do memimei ou funcionar no modo local com AsyncStorage. As telas usam componentes nativos e os mesmos temas do protótipo.
 
 ## Rodar o projeto
 
 Use o Node.js 24 LTS atualizado e o npm. O arquivo `.nvmrc` seleciona a versão 24 em ambientes com nvm.
 
-1. Abra a pasta `mimo/frontend`, onde fica o `package.json`.
+1. Abra a pasta `frontend`, onde fica o `package.json`.
 2. Execute os comandos abaixo no terminal.
 
 ```sh
@@ -27,6 +27,16 @@ O Expo CLI também aceita `a` para Android, `i` para o simulador do iOS no macOS
 5. Toque no mês para consultar um dia ou outro período. Abra **Resumo** e toque em uma categoria para conferir seus lançamentos no extrato.
 6. Use a inicial no topo para criar um perfil vazio ou trocar de pessoa. A paleta troca o tema. No modo local, também permite restaurar os exemplos ou zerar o perfil ativo após confirmação.
 
+## Renda e débitos automáticos
+
+Em **Débitos**, registre sua renda líquida prevista ou ajuste o valor de um mês. O ajuste mantém os meses anteriores e vale até a próxima alteração. Para informar um período sem renda, use zero. Para desfazer um ajuste, escolha **Remover ajuste deste mês**.
+
+Em **Novo débito**, informe o valor total de uma compra parcelada ou o valor de uma cobrança mensal de duração definida. Escolha de 1 a 120 meses. O app exibe a divisão em centavos e a previsão do primeiro mês antes de salvar. Cada parcela é registrada no extrato da conta selecionada. O saldo de hoje só inclui as parcelas vencidas até hoje. Em **Próximos meses**, toque em um mês para ver o que já foi agendado.
+
+O percentual compara os débitos do mês com a renda prevista. A sobra prevista desconta também as demais saídas registradas no mês. A previsão depende das despesas já informadas e independe do saldo inicial e das entradas reais. Para evitar contar uma conta duas vezes no modo economia, não a inclua na reserva manual se ela já estiver nos débitos.
+
+Toque no débito ou na parcela para ver os vencimentos. **Editar débito** recalcula a série inteira. **Cancelar futuras** mantém as parcelas já lançadas quando há vencimentos passados e futuros. **Excluir débito** remove toda a série após confirmação.
+
 ## Usar dados existentes
 
 O modo local lê o formato antigo automaticamente e mantém a chave original. Com a API configurada, o seletor exibe os usuários do PostgreSQL. Na tela de criação de perfil, escolha **Importar do aparelho** e confirme para copiar um único usuário ao banco. Se a tela inicial já mostrar um usuário, abra a inicial no topo e escolha **Criar outro perfil** para chegar à importação.
@@ -39,7 +49,7 @@ O processo mantém a cópia local intacta e ignora IDs já presentes no banco. S
 | --- | --- |
 | `App.tsx` e `index.ts` | Inicialização, fontes e escolha do perfil ativo |
 | `src/navigation` | Abas, cabeçalho, navegação e janelas |
-| `src/features` | Início, cartões, extrato, resumo, calendário, economia, perfis e personalização |
+| `src/features` | Início, cartões, débitos, extrato, resumo, calendário, economia, perfis e personalização |
 | `src/components` | Controles de formulário, botões, ícones, tipografia e componentes compartilhados |
 | `src/domain` | Modelos, regras financeiras, filtros, datas e alterações de cada perfil |
 | `src/data/mockLedger.ts` | Cartões e lançamentos fictícios |
@@ -50,11 +60,11 @@ O processo mantém a cópia local intacta e ignora IDs já presentes no banco. S
 | `assets` | Marca, cartões, categorias, personagens, adesivos e fontes locais |
 | `tests` | Testes das regras financeiras e dos perfis |
 
-Para ver alterações nos dados de exemplo, abra a paleta e selecione **Restaurar exemplo** em um perfil de teste. Isso substitui os cartões, as metas e os lançamentos desse perfil.
+Para ver alterações nos dados de exemplo, abra a paleta e selecione **Restaurar exemplo** em um perfil de teste. Isso substitui todos os dados financeiros desse perfil.
 
 ## Personalização no Figma
 
-Importe [kit-mimo.svg](assets/design/kit-mimo.svg) no Figma. O kit contém a marca, os personagens, as capas, os cartões, as categorias e o cofrinho. Também pode ser salvo pelo menu da paleta.
+Importe [kit-memimei.svg](assets/design/kit-memimei.svg) no Figma. O kit contém a marca, os personagens, as capas, os cartões, as categorias e o cofrinho. Também pode ser salvo pelo menu da paleta.
 
 O app usa as imagens em `assets/themes`, `assets/cards` e `assets/categories`. Para trocar uma arte, exporte a nova versão em PNG com as proporções da original e substitua o arquivo correspondente. Alterar o SVG no Figma não atualiza os PNGs automaticamente. As fontes Fredoka, Nunito e DM Serif Display e suas licenças estão em `assets/fonts`.
 

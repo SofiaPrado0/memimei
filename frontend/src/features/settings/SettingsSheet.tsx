@@ -40,7 +40,7 @@ export function SettingsSheet() {
     return (
       <ConfirmSheet
         title={clear ? 'Começar do zero?' : 'Restaurar exemplo?'}
-        message={`Os saldos iniciais, cartões, lançamentos e metas de ${profile.name} serão ${clear ? 'apagados' : 'substituídos pelos exemplos'}. Esta ação não pode ser desfeita.`}
+        message={`Os saldos iniciais, cartões, rendas, débitos, lançamentos e metas de ${profile.name} serão ${clear ? 'apagados' : 'substituídos pelos exemplos'}. Esta ação não pode ser desfeita.`}
         onCancel={() => setReset(undefined)}
         onConfirm={replaceData}
         action={clear ? 'Apagar e recomeçar' : 'Restaurar exemplo'}

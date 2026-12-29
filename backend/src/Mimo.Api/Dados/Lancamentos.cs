@@ -16,7 +16,7 @@ public sealed partial class DadosUsuario
             data_lancamento = @data, descricao = @descricao, valor_centavos = @valor,
             tipo = @tipo, id_categoria = @categoria, forma_pagamento = @forma,
             id_conta = @conta, id_conta_destino = @destino, id_meta_contas = @meta
-        WHERE id_usuario = @usuario AND id = @id
+        WHERE id_usuario = @usuario AND id = @id AND id_debito IS NULL
         """;
 
     public Task SalvarLancamento(Lancamento item, string? id = null)
@@ -30,5 +30,5 @@ public sealed partial class DadosUsuario
     }
 
     public Task ExcluirLancamento(string id) =>
-        Executar("DELETE FROM mimo.lancamentos WHERE id_usuario = @usuario AND id = @id", ("id", id));
+        Executar("DELETE FROM mimo.lancamentos WHERE id_usuario = @usuario AND id = @id AND id_debito IS NULL", ("id", id));
 }

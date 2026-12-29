@@ -1,10 +1,10 @@
-# Mimo · API e banco
+# memimei · API e banco
 
 A API usa ASP.NET Core, .NET 10 e Npgsql. Use PostgreSQL 15 ou superior com banco UTF-8. Os comandos abaixo partem da raiz do repositório no PowerShell.
 
 ## 1. Preparar o banco
 
-No pgAdmin, selecione o banco do Mimo e faça um **Backup** no formato **Custom**. Confira o banco e a estrutura no **Query Tool** antes de aplicar a atualização.
+No pgAdmin, selecione o banco do memimei e faça um **Backup** no formato **Custom**. Confira o banco e a estrutura no **Query Tool** antes de aplicar a atualização.
 
 ```sql
 SELECT current_database() AS banco,
@@ -13,7 +13,9 @@ SELECT current_database() AS banco,
        to_regclass('mimo.lancamentos') AS lancamentos;
 ```
 
-O [script completo](database/001_usuarios.sql) funciona em banco vazio e na última versão em português do Mimo com `familias` e `perfis`. Ele converte os perfis em usuários, remove a tabela de famílias e o vínculo de grupo e mantém os IDs, lançamentos, cartões, metas e temas. A conta sem cartão e as contas dos cartões antigos começam com saldo inicial zero. O histórico já compõe o saldo.
+O [script completo](database/001_usuarios.sql) funciona em banco vazio e na última versão em português do memimei com `familias` e `perfis`. Ele converte os perfis em usuários, remove a tabela de famílias e o vínculo de grupo e mantém os IDs, lançamentos, cartões, metas e temas. A conta sem cartão e as contas dos cartões antigos começam com saldo inicial zero. O histórico já compõe o saldo.
+
+Se a base já tem `mimo.usuarios`, o mesmo script acrescenta rendas, débitos e os vínculos das parcelas. A marca memimei mantém os nomes técnicos do esquema e da conexão. Não é preciso renomear o banco.
 
 Feche o app durante a migração. Se houver nomes de perfil repetidos entre famílias, diferencie os apelidos antes de migrar. A operação usa uma transação e interrompe a atualização se detectar tabelas em inglês misturadas às brasileiras. Reaplicar o script no esquema atualizado preserva os registros existentes.
 
@@ -42,6 +44,13 @@ ORDER BY u.nome, c.nome;
 
 SELECT id_usuario, saldo_centavos / 100.0 AS saldo_total
 FROM mimo.saldos_usuarios;
+
+SELECT u.nome, p.renda_centavos / 100.0 AS renda,
+       p.debitos_centavos / 100.0 AS debitos,
+       p.outras_saidas_centavos / 100.0 AS outras_saidas,
+       p.percentual_comprometido, p.sobra_prevista_centavos / 100.0 AS sobra
+FROM mimo.usuarios u
+CROSS JOIN LATERAL mimo.previsao_mensal(u.id, current_date) p;
 ```
 
 ## 3. Ligar a API e o app
@@ -85,6 +94,9 @@ A seleção de usuário continua sem senha. Qualquer pessoa com acesso à API po
 | `contas` | Saldo inicial em centavos, uma conta `sem_cartao` por usuário e uma por cartão |
 | `cartoes` | Apelido e estampa, sem dados bancários |
 | `lancamentos` | Uma linha por entrada, saída ou transferência. A chave combina usuário e ID |
+| `rendas_mensais` | Renda líquida prevista por usuário e mês de início. Vale até o próximo ajuste |
+| `debitos_automaticos` | Compras e cobranças de 1 a 120 meses, com conta de origem, categoria de saída e primeiro vencimento |
+| `previsao_mensal` | Compara a renda vigente com as parcelas e demais saídas do mês. O percentual fica nulo quando a renda é zero ou desconhecida |
 | `metas_economia` | Uma meta por usuário e mês, com reserva para contas previstas |
 | `categorias`, `temas` e `estampas_cartao` | Catálogos compartilhados |
 | `movimentos` | Uma parcela com sinal para cada conta afetada pelo lançamento |
@@ -97,6 +109,10 @@ Os valores são inteiros em centavos. Os saldos atuais são calculados a partir 
 
 Em uma transferência, `id_conta` é a origem e `id_conta_destino` é o destino. As chaves estrangeiras incluem `id_usuario`. Ambas as contas devem existir, pertencer à mesma pessoa e ser diferentes. A transferência gera dois movimentos opostos, sem categoria e sem efeito no orçamento. É possível registrar saldo negativo. O app avisa quando a origem de uma transferência ficará negativa. A remoção de cartão exige saldo inicial zero e nenhuma transferência vinculada. Entradas e saídas desse cartão passam para a conta sem cartão após confirmação, mantendo o saldo total.
 
+O gatilho `agendar_parcelas` grava as parcelas em `lancamentos` na mesma transação do débito. Cada combinação de usuário, débito e número de parcela é única. Uma compra de R$ 100 em três vezes gera R$ 33,34, R$ 33,33 e R$ 33,33. Se o dia escolhido não existir em um mês, o vencimento cai no último dia desse mês e volta ao dia original assim que possível. O saldo usa as datas gravadas, mesmo com o aplicativo fechado.
+
+Uma edição ajusta as parcelas já gravadas. Para cancelar as futuras, o aplicativo reduz `parcelas_ativas` e conserva `quantidade_parcelas` e `total_centavos`. Excluir o débito também exclui suas parcelas. Para remover um cartão vinculado, troque a conta nos débitos primeiro.
+
 ## Contrato HTTP
 
 | Recurso | Métodos |
@@ -107,9 +123,14 @@ Em uma transferência, `id_conta` é a origem e `id_conta_destino` é o destino.
 | `/usuarios/{usuario}/cartoes/{id}` | PUT edita. DELETE remove o cartão e preserva as entradas e saídas |
 | `/usuarios/{usuario}/lancamentos` | POST cria uma entrada, saída ou transferência |
 | `/usuarios/{usuario}/lancamentos/{id}` | PUT corrige um lançamento existente. DELETE exclui |
+| `/usuarios/{usuario}/rendas/{AAAA-MM}` | PUT registra `valor_centavos`. DELETE remove o ajuste desse mês |
+| `/usuarios/{usuario}/debitos` | POST cria a série e suas parcelas |
+| `/usuarios/{usuario}/debitos/{id}` | PUT edita a série ou cancela as parcelas finais. DELETE remove a série |
 | `/usuarios/{usuario}/metas/{AAAA-MM}` | PUT grava a meta. DELETE a desativa e preserva os lançamentos |
 
 A API usa JSON com os campos em português e datas `AAAA-MM-DD`. Para alterar um usuário existente ou seus dados, envie o número de `versao` retornado pela leitura no cabeçalho `If-Match` entre aspas. Uma gravação bem-sucedida devolve o usuário atualizado. Uma versão antiga retorna HTTP 412. Reabra o usuário antes de editar novamente.
+
+Na criação ou importação de um usuário, envie `rendas_mensais` como objeto de meses `AAAA-MM` e valores em centavos, `debitos` como lista de séries e `lancamentos` apenas com os registros manuais. Na leitura, cada parcela vem em `lancamentos` com `id_debito` e `numero_parcela`. Para alterá-la, use a rota da série.
 
 ## Testes
 

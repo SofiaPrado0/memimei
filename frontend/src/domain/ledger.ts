@@ -79,6 +79,8 @@ export function involves(item: Transaction, accountId: string) {
 }
 
 export function removalError(ledger: Ledger, id: string) {
+  if (ledger.debits.some((d) => d.accountId === id))
+    return 'Há débitos automáticos neste cartão. Troque a conta dos débitos antes de removê-lo.'
   if (ledger.transactions.some((t) => t.destinationId && involves(t, id)))
     return 'Este cartão participa de transferências. Confira a origem e o destino delas antes de removê-lo.'
   if (ledger.cards.find((card) => card.id === id)?.openingCents)

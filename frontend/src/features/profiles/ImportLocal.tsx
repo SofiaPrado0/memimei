@@ -45,7 +45,7 @@ export function ImportLocal({ onFinish }: { onFinish: () => void }) {
       <Typography variant="caption">
         {conflict
           ? 'Esse apelido já existe no banco. Altere um dos nomes antes de importar.'
-          : 'Copiar os cartões, saldos iniciais, metas e ' +
+          : 'Copiar os cartões, saldos iniciais, rendas, débitos, metas e ' +
             selected.transactions.length +
             ' lançamento(s) de ' +
             selected.name +

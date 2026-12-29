@@ -1,5 +1,6 @@
 import {
   walletId,
+  emptyLedger,
   type Card,
   type Profile,
   type Transaction,
@@ -15,7 +16,10 @@ type LegacyTransaction = Pick<
   categoryId: CategoryId
   paymentId: string
 }
-type LegacyProfile = Omit<Profile, 'cards' | 'transactions' | 'openingCents'> & {
+type LegacyProfile = Omit<
+  Profile,
+  'cards' | 'transactions' | 'openingCents' | 'debits' | 'monthlyIncomes'
+> & {
   cards: Omit<Card, 'openingCents'>[]
   transactions: LegacyTransaction[]
 }
@@ -25,6 +29,7 @@ export function migrateLocal(raw: string): UsersState {
   return {
     activeId: saved.activeId,
     profiles: saved.profiles.map((profile) => ({
+      ...emptyLedger(),
       ...profile,
       openingCents: 0,
       cards: profile.cards.map((card) => ({ ...card, openingCents: 0 })),

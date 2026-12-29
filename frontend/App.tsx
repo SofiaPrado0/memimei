@@ -37,7 +37,7 @@ export default function App() {
     return (
       <View style={styles.loading}>
         {error ? (
-          <Text>Não foi possível carregar as fontes. Reabra o Mimo.</Text>
+          <Text>Não foi possível carregar as fontes. Reabra o memimei.</Text>
         ) : (
           <ActivityIndicator size="large" color="#b41b41" />
         )}
