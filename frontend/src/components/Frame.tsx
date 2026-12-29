@@ -3,20 +3,22 @@ import { Image, Platform, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { StatusBar } from 'expo-status-bar'
 import { useTheme } from '@/theme/ThemeProvider'
-import { useFamily } from '@/state/FamilyProvider'
+import { useUsers } from '@/state/UsersProvider'
+import { TalitahWallpaper } from './TalitahArtwork'
 import { Typography } from './Typography'
 import { useFrameLayout } from './useFrameLayout'
 
 export function Frame({ children }: PropsWithChildren) {
   const { id, art, colors, dark } = useTheme()
-  const { warning } = useFamily()
+  const { warning } = useUsers()
   const { wide, frame } = useFrameLayout()
   const web = Platform.OS === 'web'
   const gingham = web && wide && (id === 'kitty' || id === 'snoopy')
   return (
     <View style={[styles.root, { backgroundColor: colors.background }, gingham && styles.gingham]}>
       <StatusBar style={dark ? 'light' : 'dark'} />
-      {wide && (
+      {wide && id === 'talitah' && <TalitahWallpaper frameWidth={frame.maxWidth} />}
+      {wide && id !== 'talitah' && (
         <Image
           source={art.wallpaper}
           style={styles.wallpaper}

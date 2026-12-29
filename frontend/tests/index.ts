@@ -1,3 +1,6 @@
 import './domain.test'
-import './family.test'
+import './users.test'
 import './savings.test'
+import './accounts.test'
+import './debits.test'
+import './recurringIncome.test'

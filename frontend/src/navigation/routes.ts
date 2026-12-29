@@ -1,19 +1,30 @@
-import type { EntryType } from '@/domain/categories'
-import type { Card, Transaction } from '@/domain/models'
+import type {
+  Card,
+  Debit,
+  RecurringIncome,
+  Series,
+  Transaction,
+  MovementType,
+} from '@/domain/models'
 
-export type Tab = 'home' | 'cards' | 'list' | 'stats'
+export type Tab = 'home' | 'cards' | 'debits' | 'receipts' | 'list' | 'stats'
 
 export type TransactionRoute = {
   name: 'transaction'
   entry?: Transaction
-  type?: EntryType
+  type?: MovementType
   paymentId?: string
 }
 
 export type SheetRoute =
   | TransactionRoute
+  | { name: 'balances' }
   | { name: 'profiles' }
   | { name: 'theme' }
   | { name: 'calendar' }
+  | { name: 'income' }
+  | { name: 'debit'; debit?: Debit }
+  | { name: 'receipt'; income?: RecurringIncome }
+  | { name: 'seriesDetails'; series: Series }
   | { name: 'card'; card?: Card }
   | { name: 'savings' }

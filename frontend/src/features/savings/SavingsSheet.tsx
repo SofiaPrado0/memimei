@@ -5,7 +5,7 @@ import { ConfirmSheet } from '@/components/ConfirmSheet'
 import { Sheet } from '@/components/Sheet'
 import { Typography } from '@/components/Typography'
 import { monthLabel } from '@/domain/dates'
-import { useFamily } from '@/state/FamilyProvider'
+import { useUsers } from '@/state/UsersProvider'
 import { useWorkspace } from '@/state/WorkspaceProvider'
 import { BudgetDetails } from './BudgetDetails'
 import { PlanEditor } from './PlanEditor'
@@ -14,7 +14,7 @@ import { useBudget } from './useBudget'
 
 export function SavingsSheet() {
   const { month, close, navigate, open, money } = useWorkspace()
-  const { dispatch } = useFamily()
+  const { dispatch } = useUsers()
   const { plan, budget } = useBudget()
   const [view, setView] = useState<'details' | 'edit' | 'stop'>('details')
   const [expanded, setExpanded] = useState(false)
@@ -30,9 +30,8 @@ export function SavingsSheet() {
         message={`Isso remove a meta e a previsão de contas de ${period} deste perfil. Os lançamentos serão mantidos.`}
         action="Desativar neste mês"
         onCancel={details}
-        onConfirm={() => {
-          dispatch({ type: 'setPlan', month })
-          close()
+        onConfirm={async () => {
+          if (await dispatch({ type: 'setPlan', month })) close()
         }}
       />
     )
@@ -68,7 +67,7 @@ export function SavingsSheet() {
       <View style={styles.method}>
         <Button
           kind="link"
-          title="Como o Mimo calcula?"
+          title="Como o memimei calcula?"
           icon={expanded ? 'down' : 'next'}
           onPress={() => setExpanded(!expanded)}
         />
@@ -80,8 +79,9 @@ export function SavingsSheet() {
             </Typography>
             {current && (
               <Typography variant="caption">
-                O Mimo divide o valor livre no início do dia pelos dias restantes do mês, incluindo
-                hoje. Depois desconta os gastos de hoje que ficaram fora das contas previstas.
+                O memimei divide o valor livre no início do dia pelos dias restantes do mês,
+                incluindo hoje. Depois desconta os gastos de hoje que ficaram fora das contas
+                previstas.
               </Typography>
             )}
             {current && (
@@ -96,7 +96,7 @@ export function SavingsSheet() {
               </Typography>
             )}
             <Typography variant="caption">
-              A meta vale apenas para este mês. O Mimo ajuda a planejar e não movimenta dinheiro.
+              A meta vale apenas para este mês. O memimei ajuda a planejar e não movimenta dinheiro.
             </Typography>
           </>
         )}

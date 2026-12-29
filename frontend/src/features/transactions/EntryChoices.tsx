@@ -1,12 +1,10 @@
-import { Image, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { Tap } from '@/components/Button'
 import { Icon } from '@/components/Icon'
 import { Select } from '@/components/Select'
 import { Typography } from '@/components/Typography'
 import { categories, categoriesFor, type CategoryId, type EntryType } from '@/domain/categories'
-import { paymentName } from '@/domain/ledger'
-import { useWorkspace } from '@/state/WorkspaceProvider'
-import { cardStyles } from '@/theme/cardStyles'
+import type { MovementType } from '@/domain/models'
 import { useTheme } from '@/theme/ThemeProvider'
 import { CategoryBadge } from './CategoryBadge'
 
@@ -15,9 +13,9 @@ interface ChoiceProps<T> {
   onChange: (value: T) => void
 }
 
-export function TypeSwitch({ selected, onChange }: ChoiceProps<EntryType>) {
+export function TypeSwitch({ selected, onChange }: ChoiceProps<MovementType>) {
   const { colors } = useTheme()
-  const options: EntryType[] = ['expense', 'income']
+  const options: MovementType[] = ['expense', 'income', 'transfer']
   return (
     <View style={[styles.switch, { backgroundColor: colors.soft }]}>
       {options.map((type) => (
@@ -33,16 +31,22 @@ export function TypeSwitch({ selected, onChange }: ChoiceProps<EntryType>) {
             },
           ]}
         >
-          <Icon name={type} size={18} />
-          <Typography variant="label">{type === 'income' ? 'Entrada' : 'Saída'}</Typography>
+          {type !== 'transfer' && <Icon name={type} size={16} />}
+          <Typography variant="label" fit>
+            {type === 'transfer' ? 'Transferir' : type === 'income' ? 'Entrada' : 'Saída'}
+          </Typography>
         </Tap>
       ))}
     </View>
   )
 }
 
-export function ExpenseCategory({ selected, onChange }: ChoiceProps<CategoryId>) {
-  const options = categoriesFor('expense').map((id) => ({ value: id, label: categories[id].label }))
+export function EntryCategory({
+  type,
+  selected,
+  onChange,
+}: ChoiceProps<CategoryId> & { type: EntryType }) {
+  const options = categoriesFor(type).map((id) => ({ value: id, label: categories[id].label }))
   return <Select label="Categoria" selected={selected} onChange={onChange} options={options} />
 }
 
@@ -77,55 +81,6 @@ export function IncomeCategories({ selected, onChange }: ChoiceProps<CategoryId>
   )
 }
 
-export function PaymentOptions({
-  selected,
-  onChange,
-  incoming,
-}: ChoiceProps<string> & { incoming: boolean }) {
-  const { colors } = useTheme()
-  const {
-    profile: { cards },
-  } = useWorkspace()
-  const payments = ['pix', 'cash', ...(!incoming ? cards.map((card) => card.id) : [])]
-  if (selected === 'none') payments.push('none')
-  return (
-    <View style={styles.group}>
-      <Typography variant="label">{incoming ? 'Como recebeu?' : 'Como pagou?'}</Typography>
-      <View style={styles.grid}>
-        {payments.map((id) => {
-          const card = cards.find((c) => c.id === id)
-          const label = paymentName(id, cards)
-          return (
-            <View key={id} style={styles.cell}>
-              <Tap
-                accessibilityLabel={label}
-                accessibilityState={{ selected: selected === id }}
-                onPress={() => onChange(id)}
-                style={[
-                  styles.option,
-                  {
-                    backgroundColor: selected === id ? colors.soft : colors.surface,
-                    borderColor: selected === id ? colors.surfaceEdge : colors.line,
-                  },
-                ]}
-              >
-                {card ? (
-                  <Image source={cardStyles[card.styleId].image} style={styles.card} />
-                ) : (
-                  <Icon name={id === 'pix' || id === 'cash' ? id : 'cards'} />
-                )}
-                <Typography fit color={colors.ink} variant="small">
-                  {label}
-                </Typography>
-              </Tap>
-            </View>
-          )
-        })}
-      </View>
-    </View>
-  )
-}
-
 const styles = StyleSheet.create({
   switch: { flexDirection: 'row', borderRadius: 16, padding: 4, gap: 5 },
   tab: {
@@ -141,5 +96,4 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4, rowGap: 7 },
   cell: { width: '33.333%', paddingHorizontal: 4 },
   option: { minHeight: 59, gap: 3, borderWidth: 1.5, borderRadius: 13, padding: 5 },
-  card: { width: 32, height: 19, borderRadius: 4 },
 })

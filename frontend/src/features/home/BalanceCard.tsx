@@ -16,7 +16,7 @@ function TotalButton({ type }: { type: EntryType }) {
   const label = incoming ? 'Entradas' : 'Saídas'
   return (
     <Tap
-      accessibilityLabel={label}
+      accessibilityLabel={'Ver ' + label.toLowerCase() + ' no extrato'}
       onPress={() => navigate('list', { type })}
       style={[styles.total, { gap: compact ? 6 : 9, paddingLeft: compact ? 9 : 13 }]}
     >
@@ -41,30 +41,49 @@ function TotalButton({ type }: { type: EntryType }) {
 }
 
 export function BalanceCard() {
-  const { totals, money, hidden, toggleAmounts } = useWorkspace()
-  const { colors } = useTheme()
+  const { totals, current, money, hidden, toggleAmounts, open } = useWorkspace()
+  const { colors, portrait, balanceHeight } = useTheme()
   const { width, height } = useWindowDimensions()
   const small = width < 365 || height < 720
+  const balance = money(current.balance)
+  const normalSize = small ? 26 : 31
+  const balanceSize = portrait
+    ? Math.min(normalSize, Math.floor((Math.min(width, 380) - 36) / balance.length))
+    : normalSize
   return (
     <View style={[styles.shadow, { backgroundColor: colors.shadow }]}>
       <View
         style={[styles.surface, { borderColor: colors.outline, backgroundColor: colors.panel }]}
       >
-        <Banner height={small ? 88 : 104}>
+        <Banner height={small ? balanceHeight.small : balanceHeight.regular}>
           <Tap
             accessibilityLabel={hidden ? 'Mostrar valores' : 'Ocultar valores'}
             onPress={toggleAmounts}
-            style={styles.eye}
+            style={[styles.eye, portrait && small && { gap: 5 }]}
           >
             <Typography variant="bold" fit>
-              Saldo do mês
+              Saldo de hoje
             </Typography>
             <Icon name={hidden ? 'hidden' : 'eye'} size={19} />
           </Tap>
-          <Typography variant="title" fit style={[styles.balance, { fontSize: small ? 26 : 31 }]}>
+          <Typography variant="title" fit style={[styles.balance, { fontSize: balanceSize }]}>
+            {balance}
+          </Typography>
+          <Tap style={styles.link} onPress={() => open({ name: 'balances' })}>
+            <Typography variant="label" color={colors.ink}>
+              Ver saldos
+            </Typography>
+            <Icon name="next" size={14} />
+          </Tap>
+        </Banner>
+        <View style={[styles.month, { borderColor: colors.outline, backgroundColor: colors.soft }]}>
+          <Typography variant="caption" color={colors.ink}>
+            Resultado do mês
+          </Typography>
+          <Typography variant="label" fit>
             {money(totals.balance)}
           </Typography>
-        </Banner>
+        </View>
         <View style={[styles.summary, { borderColor: colors.outline, minHeight: small ? 54 : 66 }]}>
           <TotalButton type="income" />
           <View style={[styles.divider, { backgroundColor: colors.muted }]} />
@@ -79,6 +98,16 @@ const styles = StyleSheet.create({
   shadow: { borderRadius: 25, paddingBottom: 4 },
   surface: { overflow: 'hidden', borderRadius: 24, borderWidth: 2 },
   eye: { flexDirection: 'row', gap: 9, minHeight: 26 },
+  link: { flexDirection: 'row', gap: 4, minHeight: 24 },
+  month: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderTopWidth: 1.5,
+  },
   balance: { letterSpacing: -0.9, width: '100%' },
   summary: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1.5 },
   divider: { height: '58%', width: 1, opacity: 0.65 },

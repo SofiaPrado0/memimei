@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { Backdrop } from '@/components/Banner'
 import { Button } from '@/components/Button'
 import { AmountField, Field, ErrorMessage } from '@/components/Fields'
 import { Sheet } from '@/components/Sheet'
@@ -9,17 +8,17 @@ import { monthLabel } from '@/domain/dates'
 import { createId } from '@/domain/models'
 import { editableAmount, parseCents } from '@/domain/money'
 import { calculateBudget, updateBillReserve } from '@/domain/savings'
-import { useFamily } from '@/state/FamilyProvider'
+import { useUsers } from '@/state/UsersProvider'
 import { useWorkspace } from '@/state/WorkspaceProvider'
 import { useTheme } from '@/theme/ThemeProvider'
 import { recommendation } from './guidance'
-import { Piggy } from './SavingsLink'
+import { SavingsArt } from './SavingsArt'
 import { useBudget } from './useBudget'
 
 export function PlanEditor({ onFinish }: { onFinish: () => void }) {
   const { colors } = useTheme()
   const { month, today, entries, money } = useWorkspace()
-  const { dispatch } = useFamily()
+  const { dispatch } = useUsers()
   const { plan, budget } = useBudget()
   const [id] = useState(() => plan?.id ?? createId())
   const [name, setName] = useState(plan?.name ?? '')
@@ -37,19 +36,15 @@ export function PlanEditor({ onFinish }: { onFinish: () => void }) {
   const preview = calculateBudget(month, today, entries, nextPlan)
   const presets = [5, 10, 20].filter((rate) => Math.floor((budget.income * rate) / 100) > 0)
   const confirmLabel = budget.past ? 'Comparar com a meta' : 'Ativar modo economia'
-  function submit() {
+  async function submit() {
     if (!targetCents) return setError('Informe uma meta entre R$ 0,01 e R$ 9.999.999,99.')
     if (pending === null) return setError('Confira o valor das contas que faltam.')
-    dispatch({ type: 'setPlan', month, plan: nextPlan })
-    onFinish()
+    if (await dispatch({ type: 'setPlan', month, plan: nextPlan })) onFinish()
   }
   return (
     <Sheet title={plan ? 'Editar meta' : 'Modo economia'} onBack={plan ? onFinish : undefined}>
       <View style={[styles.banner, { backgroundColor: colors.soft, borderColor: colors.shadow }]}>
-        <View style={styles.decoration}>
-          <Backdrop opacity={0.15} />
-        </View>
-        <Piggy size={53} />
+        <SavingsArt size={53} editor />
         <View style={styles.label}>
           <Typography variant="display">{monthLabel(month)}</Typography>
           <Typography variant="small">
@@ -92,14 +87,13 @@ export function PlanEditor({ onFinish }: { onFinish: () => void }) {
         onChangeText={setBills}
       />
       <Typography variant="caption">
-        Inclua só o que falta lançar, como aluguel e internet. Ao pagar, marque a saída como conta
-        prevista.
+        Inclua só o que falta lançar. Os débitos automáticos do mês já entram no cálculo.
       </Typography>
       <View style={[styles.preview, { backgroundColor: colors.soft }]}>
         <Typography variant="caption" color={colors.ink} accessibilityLiveRegion="polite">
           {targetCents && pending !== null
             ? recommendation(preview, money)
-            : 'O Mimo desconta a meta e as contas antes de calcular a sugestão diária.'}
+            : 'O memimei desconta a meta e as contas antes de calcular a sugestão diária.'}
         </Typography>
       </View>
       <ErrorMessage message={error} />
@@ -109,7 +103,6 @@ export function PlanEditor({ onFinish }: { onFinish: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  decoration: { position: 'absolute', top: 0, bottom: 0, right: 0, width: '48%' },
   banner: {
     minHeight: 83,
     padding: 12,
