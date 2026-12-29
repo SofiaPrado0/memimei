@@ -1,0 +1,11 @@
+{
+  "cli": { "appVersionSource": "remote" },
+  "build": {
+    "apk": {
+      "distribution": "internal",
+      "autoIncrement": true,
+      "env": { "EXPO_PUBLIC_OFFLINE": "1" },
+      "android": { "buildType": "apk" }
+    }
+  }
+}

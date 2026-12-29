@@ -9,6 +9,7 @@
     "userInterfaceStyle": "light",
     "ios": { "supportsTablet": true },
     "android": {
+      "package": "com.sofiaprado.memimei",
       "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/brand/adaptive.png",

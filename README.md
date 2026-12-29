@@ -15,6 +15,8 @@ npm start
 
 Abra o projeto no Expo Go ou pressione `w` para testar no navegador. A versão instalada salva as alterações automaticamente. A cópia externa é manual.
 
+Para instalar a 2.0 no Android sem depender do computador, veja [Como gerar o APK](frontend/README.md#como-gerar-o-apk).
+
 ## Levar um perfil para outro aparelho
 
 1. Toque na inicial no topo do app. Confira o perfil ativo e toque em **Exportar JSON**. No Android, escolha uma pasta como Documentos, fora do app.
@@ -59,7 +61,7 @@ $env:EXPO_PUBLIC_API_URL = "http://localhost:5237"
 npm run web
 ```
 
-Sem `EXPO_PUBLIC_API_URL`, o memimei usa apenas o armazenamento local do aparelho e permite explorar os exemplos. Se já houver registros locais, escolha **Importar do aparelho** na tela de criação de usuário para copiá-los ao PostgreSQL.
+Sem `EXPO_PUBLIC_API_URL`, o memimei usa apenas o armazenamento local do aparelho. Para copiar um perfil local ao PostgreSQL, inicie o app com a API configurada e escolha **Importar do aparelho** na tela de criação de usuário.
 
 ## Conferir os valores
 

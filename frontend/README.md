@@ -18,10 +18,29 @@ No celular, use o Expo Go compatível com o SDK 58. Mantenha o computador e o ap
 
 O Expo CLI também aceita `a` para Android, `i` para o simulador do iOS no macOS e `w` para a web. Sem `EXPO_PUBLIC_API_URL`, o modo local é ativado. Para usar PostgreSQL, siga o [guia da API](../backend/README.md) e configure essa variável antes de iniciar o Expo.
 
+## Como gerar o APK
+
+O perfil `apk` de [eas.json](eas.json) gera um instalador Android de uso interno pelo EAS Build. O Expo recebe o código do projeto e compila o APK na nuvem. É preciso ter internet e uma conta do [Expo](https://expo.dev/signup) para gerar o arquivo. O APK instalado funciona offline, sem Expo Go, computador ou PostgreSQL.
+
+Na pasta `frontend`, com Node.js 24, rode no PowerShell
+
+```powershell
+npm ci
+npx eas-cli@latest login
+npm run apk
+```
+
+1. Na primeira vez, confirme a criação ou vinculação do projeto Expo. O identificador Android configurado é `com.sofiaprado.memimei`.
+2. Se for a primeira assinatura desse aplicativo, aceite gerar uma chave Android quando o Expo perguntar. Para atualizar uma instalação anterior, use a mesma chave e o mesmo identificador.
+3. Quando a compilação terminar, abra o link do Expo no celular, baixe o arquivo `.apk` e toque em **Instalar**. Se necessário, permita a instalação pelo navegador usado e revogue essa permissão depois.
+4. Abra o memimei e crie um perfil ou escolha **Importar JSON**. Se usava Expo Go ou o navegador, exporte seu perfil nele antes de importar no APK. Cada instalação tem armazenamento próprio.
+
+Guarde o vínculo com o projeto Expo registrado em `app.json` na primeira compilação. Nos próximos builds com a mesma conta conectada, basta repetir `npm run apk`. O perfil define `EXPO_PUBLIC_OFFLINE=1` para priorizar o armazenamento local mesmo se uma URL da API estiver configurada. Mantenha uma cópia externa dos seus perfis antes de desinstalar.
+
 ## Primeiro passeio
 
-1. Escolha um tema e toque em **Explorar com exemplos**. O perfil Exemplo traz dois cartões e lançamentos do mês atual e do anterior. O resultado do mês é **R$ 2.840,50**. O saldo de hoje inclui o mês anterior e soma **R$ 5.649,70**. Os exemplos estão disponíveis apenas no modo local.
-2. Em **Modo economia**, selecione **10%** e informe **300** nas contas que faltam. Com os exemplos, sobram **R$ 2.020,50** no mês após a meta. Em **Essa compra cabe?**, teste um valor sem criar uma despesa.
+1. Informe seu nome, escolha um tema e toque em **Criar meu perfil**. O perfil começa sem lançamentos. Use **+** para registrar uma entrada ou **Importar JSON** para recuperar uma cópia existente.
+2. Em **Modo economia**, defina uma meta e informe quanto falta pagar em contas. Em **Essa compra cabe?**, teste um valor sem criar uma despesa.
 3. Toque em **+** para registrar uma saída. Marque **Conta prevista na meta** quando pagar uma conta já incluída na previsão. O valor reservado diminui à medida que os pagamentos são registrados.
 4. Em **Cartões**, escolha entre 18 estampas. Use apenas apelidos. O app não solicita número, validade ou código de segurança.
 5. Toque no mês para consultar um dia ou outro período. Abra **Resumo** e toque em uma categoria para conferir seus lançamentos no extrato.

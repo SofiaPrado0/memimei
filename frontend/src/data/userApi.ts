@@ -14,7 +14,10 @@ import {
   type UserSummary,
 } from './apiCodec'
 
-const apiUrl = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, '')
+const apiUrl =
+  process.env.EXPO_PUBLIC_OFFLINE === '1'
+    ? undefined
+    : process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, '')
 export const connected = Boolean(apiUrl)
 
 async function request<T>(

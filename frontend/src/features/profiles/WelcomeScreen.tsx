@@ -14,7 +14,6 @@ import { Field, ErrorMessage } from '@/components/Fields'
 import { Frame } from '@/components/Frame'
 import { Typography } from '@/components/Typography'
 import { connected } from '@/data/userApi'
-import { mockLedger } from '@/data/mockLedger'
 import type { ProfileBackup } from '@/data/profileBackup'
 import { localDate, monthOf } from '@/domain/dates'
 import { parseCents } from '@/domain/money'
@@ -44,13 +43,13 @@ export function WelcomeScreen({ current, onFinish }: Props) {
   const compact = height < 770
   const { colors, art } = themes[themeId]
 
-  async function create(demo = false) {
-    const clean = demo ? 'Exemplo' : name.trim().replace(/\s+/g, ' ')
+  async function create() {
+    const clean = name.trim().replace(/\s+/g, ' ')
     if (!clean) return setError('Digite seu nome ou apelido.')
     if (isNameTaken(users.profiles, clean))
       return setError('Esse nome já está em uso. Tente outro apelido.')
-    const ledger = demo ? mockLedger(localDate()) : emptyLedger()
-    if (!demo && income.trim()) {
+    const ledger = emptyLedger()
+    if (income.trim()) {
       const cents = parseCents(income)
       if (cents === null) return setError('Confira o valor da renda mensal.')
       ledger.monthlyIncomes[monthOf(localDate())] = cents
@@ -149,7 +148,7 @@ export function WelcomeScreen({ current, onFinish }: Props) {
                 maxLength={14}
                 placeholder="R$ 0,00"
                 onChangeText={setIncome}
-                onSubmitEditing={() => create()}
+                onSubmitEditing={create}
               />
               <View style={styles.options}>
                 <Typography variant="heading">Escolha seu tema</Typography>
@@ -169,12 +168,9 @@ export function WelcomeScreen({ current, onFinish }: Props) {
                 <Button
                   title={current ? 'Criar perfil' : 'Criar meu perfil'}
                   after="next"
-                  onPress={() => create()}
+                  onPress={create}
                 />
                 {connected && <ImportLocal onFinish={onFinish} />}
-                {!current && !connected && (
-                  <Button kind="link" title="Explorar com exemplos" onPress={() => create(true)} />
-                )}
               </View>
               <Typography center variant="small" style={styles.note}>
                 {connected
