@@ -15,7 +15,7 @@ SELECT current_database() AS banco,
 
 O [script completo](database/001_usuarios.sql) funciona em banco vazio e na última versão em português do memimei com `familias` e `perfis`. Ele converte os perfis em usuários, remove a tabela de famílias e o vínculo de grupo e mantém os IDs, lançamentos, cartões, metas e temas. A conta sem cartão e as contas dos cartões antigos começam com saldo inicial zero. O histórico já compõe o saldo.
 
-Se a base já tem `mimo.usuarios`, o mesmo script acrescenta rendas, débitos e os vínculos das parcelas. A marca memimei mantém os nomes técnicos do esquema e da conexão. Não é preciso renomear o banco.
+Se a base já tem `mimo.usuarios`, o mesmo script acrescenta rendas, débitos, entradas automáticas e os vínculos dos lançamentos. Atualize a base com `--migrar` antes de iniciar a nova API, mesmo se já tiver a versão com débitos. Os lançamentos avulsos existentes continuam avulsos. A marca memimei mantém os nomes técnicos do esquema e da conexão. Não é preciso renomear o banco.
 
 Se uma execução anterior parou com o erro `42701` em `numero_parcela`, atualize o código e rode `--migrar` novamente. Mantenha a coluna e os lançamentos existentes. Para bases que receberam `001__cartoes_e_parcelas.sql`, o script confere as parcelas, converte as compras em débitos e reutiliza os lançamentos originais. O primeiro vencimento vem da primeira parcela. A tabela `mimo.compras_parceladas_legado` guarda a compra original para consulta. As edições posteriores ficam em `mimo.debitos_automaticos`.
 
@@ -100,7 +100,8 @@ A seleção de usuário continua sem senha. Qualquer pessoa com acesso à API po
 | `lancamentos` | Uma linha por entrada, saída ou transferência. A chave combina usuário e ID |
 | `rendas_mensais` | Renda líquida prevista por usuário e mês de início. Vale até o próximo ajuste |
 | `debitos_automaticos` | Compras e cobranças de 1 a 120 meses, com conta de origem, categoria de saída e primeiro vencimento |
-| `previsao_mensal` | Compara a renda vigente com as parcelas e demais saídas do mês. O percentual fica nulo quando a renda é zero ou desconhecida |
+| `entradas_automaticas` | Recebimentos mensais de 1 a 120 meses, com conta de destino, categoria de entrada, valor mensal e primeira data |
+| `previsao_mensal` | Compara a renda vigente com as parcelas e demais saídas do mês. Sem ajuste vigente, usa a soma das entradas automáticas do mês. O percentual fica nulo quando a renda é zero ou desconhecida |
 | `metas_economia` | Uma meta por usuário e mês, com reserva para contas previstas |
 | `categorias`, `temas` e `estampas_cartao` | Catálogos compartilhados |
 | `movimentos` | Uma parcela com sinal para cada conta afetada pelo lançamento |
@@ -117,6 +118,8 @@ O gatilho `agendar_parcelas` grava as parcelas em `lancamentos` na mesma transa�
 
 Uma edição ajusta as parcelas já gravadas. Para cancelar as futuras, o aplicativo reduz `parcelas_ativas` e conserva `quantidade_parcelas` e `total_centavos`. Excluir o débito também exclui suas parcelas. Para remover um cartão vinculado, troque a conta nos débitos primeiro.
 
+O gatilho `agendar_recebimentos` grava um lançamento por mês ativo na conta escolhida, com o mesmo `valor_centavos` a cada mês. Ele segue a mesma regra de datas das parcelas. As edições preservam os IDs dos recebimentos mantidos. Para cancelar os próximos, reduza `meses_ativos` sem alterar `quantidade_meses`. Excluir a série remove todos os seus recebimentos. Antes de remover um cartão vinculado, troque a conta de destino na série.
+
 ## Contrato HTTP
 
 | Recurso | Métodos |
@@ -130,11 +133,13 @@ Uma edição ajusta as parcelas já gravadas. Para cancelar as futuras, o aplica
 | `/usuarios/{usuario}/rendas/{AAAA-MM}` | PUT registra `valor_centavos`. DELETE remove o ajuste desse mês |
 | `/usuarios/{usuario}/debitos` | POST cria a série e suas parcelas |
 | `/usuarios/{usuario}/debitos/{id}` | PUT edita a série ou cancela as parcelas finais. DELETE remove a série |
+| `/usuarios/{usuario}/entradas-automaticas` | POST cria a série e seus recebimentos mensais |
+| `/usuarios/{usuario}/entradas-automaticas/{id}` | PUT edita a série ou reduz os meses ativos. DELETE remove a série |
 | `/usuarios/{usuario}/metas/{AAAA-MM}` | PUT grava a meta. DELETE a desativa e preserva os lançamentos |
 
 A API usa JSON com os campos em português e datas `AAAA-MM-DD`. Para alterar um usuário existente ou seus dados, envie o número de `versao` retornado pela leitura no cabeçalho `If-Match` entre aspas. Uma gravação bem-sucedida devolve o usuário atualizado. Uma versão antiga retorna HTTP 412. Reabra o usuário antes de editar novamente.
 
-Na criação ou importação de um usuário, envie `rendas_mensais` como objeto de meses `AAAA-MM` e valores em centavos, `debitos` como lista de séries e `lancamentos` apenas com os registros manuais. Na leitura, cada parcela vem em `lancamentos` com `id_debito` e `numero_parcela`. Para alterá-la, use a rota da série.
+Na criação ou importação de um usuário, envie `rendas_mensais` como objeto de meses `AAAA-MM` e valores em centavos, `debitos` e `entradas_automaticas` como listas de séries e `lancamentos` apenas com os registros manuais. Na leitura, cada parcela vem em `lancamentos` com `id_debito` e `numero_parcela`. Cada recebimento automático traz `id_entrada_automatica` e `numero_recebimento`. Para alterar um lançamento automático, use a rota da série.
 
 ## Testes
 

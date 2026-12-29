@@ -27,8 +27,8 @@ export function IncomeSheet() {
       <AmountField label="Quanto você recebe por mês?" value={text} onChangeText={setText} />
       <Typography variant="bold">A partir de {monthLabel(month).toLowerCase()}</Typography>
       <Typography>
-        Informe o valor líquido previsto. Ele vale até a próxima alteração e serve para planejar
-        seus gastos. Registre o dinheiro recebido como entrada no extrato.
+        A renda prevista vale até a próxima alteração. Se você não definir uma renda, usaremos as
+        entradas automáticas do mês. O extrato registra cada recebimento na data agendada.
       </Typography>
       <ErrorMessage message={error} />
       <Button title="Salvar renda" onPress={() => save()} disabled={saving} />

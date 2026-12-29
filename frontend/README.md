@@ -27,13 +27,19 @@ O Expo CLI também aceita `a` para Android, `i` para o simulador do iOS no macOS
 5. Toque no mês para consultar um dia ou outro período. Abra **Resumo** e toque em uma categoria para conferir seus lançamentos no extrato.
 6. Use a inicial no topo para criar um perfil vazio ou trocar de pessoa. A paleta troca o tema. No modo local, também permite restaurar os exemplos ou zerar o perfil ativo após confirmação.
 
-## Renda e débitos automáticos
+## Entradas automáticas, renda e débitos
+
+Na barra inferior, o **+** fica entre **Débitos** e **Entradas**. Nessas abas ele abre o cadastro da respectiva série. Nas outras abas, abre um lançamento avulso.
+
+Em **Entradas**, agende um salário, um freela fixo ou outro recebimento mensal. Informe o valor de cada mês, a duração de 1 a 120 meses, a primeira data, a categoria e a conta de destino. A descrição assume o nome da categoria quando fica em branco. Pix e dinheiro são opcionais. Se o dia escolhido não existir em um mês, o app usa o último dia e volta ao dia original assim que possível.
+
+Confira **Recebido** e **A receber** no mês ou veja todas as séries em **Todas as entradas**. Toque na série ou no respectivo lançamento do extrato para abrir os detalhes. **Editar entrada** recalcula também os meses anteriores. **Cancelar futuras** preserva os recebimentos até hoje. **Excluir entrada automática** remove todos os recebimentos da série após confirmação.
 
 Em **Débitos**, registre sua renda líquida prevista ou ajuste o valor de um mês. O ajuste mantém os meses anteriores e vale até a próxima alteração. Para informar um período sem renda, use zero. Para desfazer um ajuste, escolha **Remover ajuste deste mês**.
 
 Em **Novo débito**, informe o valor total de uma compra parcelada ou o valor de uma cobrança mensal de duração definida. Escolha de 1 a 120 meses. O app exibe a divisão em centavos e a previsão do primeiro mês antes de salvar. Cada parcela é registrada no extrato da conta selecionada. O saldo de hoje só inclui as parcelas vencidas até hoje. Em **Próximos meses**, toque em um mês para ver o que já foi agendado.
 
-O percentual compara os débitos do mês com a renda prevista. A sobra prevista desconta também as demais saídas registradas no mês. A previsão depende das despesas já informadas e independe do saldo inicial e das entradas reais. Para evitar contar uma conta duas vezes no modo economia, não a inclua na reserva manual se ela já estiver nos débitos.
+O percentual compara os débitos do mês com a renda prevista. Sem ajuste de renda vigente, o app usa a soma das entradas automáticas do mês. Uma renda definida, inclusive zero, tem prioridade e serve apenas para planejar. A sobra prevista desconta também as demais saídas registradas no mês. O saldo inicial, as entradas avulsas e as transferências ficam fora dessa previsão. No modo economia, deixe os débitos já agendados fora da reserva manual para evitar duplicidade.
 
 Toque no débito ou na parcela para ver os vencimentos. **Editar débito** recalcula a série inteira. **Cancelar futuras** mantém as parcelas já lançadas quando há vencimentos passados e futuros. **Excluir débito** remove toda a série após confirmação.
 
@@ -49,7 +55,7 @@ O processo mantém a cópia local intacta e ignora IDs já presentes no banco. S
 | --- | --- |
 | `App.tsx` e `index.ts` | Inicialização, fontes e escolha do perfil ativo |
 | `src/navigation` | Abas, cabeçalho, navegação e janelas |
-| `src/features` | Início, cartões, débitos, extrato, resumo, calendário, economia, perfis e personalização |
+| `src/features` | Início, cartões, débitos, entradas automáticas, extrato, resumo, calendário, economia, perfis e personalização |
 | `src/components` | Controles de formulário, botões, ícones, tipografia e componentes compartilhados |
 | `src/domain` | Modelos, regras financeiras, filtros, datas e alterações de cada perfil |
 | `src/data/mockLedger.ts` | Cartões e lançamentos fictícios |

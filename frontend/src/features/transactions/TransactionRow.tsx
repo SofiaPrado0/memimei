@@ -19,29 +19,24 @@ export function TransactionRow({ entry, accountId }: { entry: Transaction; accou
   const incoming = isIncome(entry) || (!!accountId && entry.destinationId === accountId)
   const category = entry.categoryId ? categories[entry.categoryId].label : ''
   const method = paymentLabel(entry, profile.cards)
-  const debit = entry.debitId && profile.debits.find((d) => d.id === entry.debitId)
-  const detail = debit ? entry.installment + '/' + debit.count + ' · ' : ''
+  const series = entry.recurringIncomeId
+    ? profile.recurringIncomes.find((income) => income.id === entry.recurringIncomeId)
+    : entry.debitId && profile.debits.find((d) => d.id === entry.debitId)
+  const detail = series ? entry.installment + '/' + series.count + ' · ' : ''
+  const action = !series ? 'Editar ' : incoming ? 'Ver entrada automática ' : 'Ver débito '
   const prefix = category && incoming && category !== entry.description ? category + ' · ' : ''
   const sign = hidden || (entry.destinationId && !accountId) ? '' : incoming ? '+ ' : '− '
   const value = sign + money(entry.amountCents)
   return (
     <Tap
-      accessibilityLabel={
-        (debit ? 'Ver débito ' : 'Editar ') +
-        entry.description +
-        ', ' +
-        detail +
-        method +
-        ', ' +
-        value
-      }
+      accessibilityLabel={action + entry.description + ', ' + detail + method + ', ' + value}
       style={[
         styles.row,
         { borderColor: colors.line },
         compact && { paddingVertical: 7, minHeight: 54 },
       ]}
       onPress={() =>
-        debit ? open({ name: 'debitDetails', debit }) : open({ name: 'transaction', entry })
+        series ? open({ name: 'seriesDetails', series }) : open({ name: 'transaction', entry })
       }
     >
       {entry.categoryId ? (
@@ -77,7 +72,11 @@ export function TransactionRow({ entry, accountId }: { entry: Transaction; accou
       >
         {value}
       </Typography>
-      <Icon name={debit ? 'debits' : 'edit'} size={debit ? 18 : 15} color={colors.muted} />
+      <Icon
+        name={series ? (incoming ? 'receipts' : 'debits') : 'edit'}
+        size={series ? 18 : 15}
+        color={colors.muted}
+      />
     </Tap>
   )
 }

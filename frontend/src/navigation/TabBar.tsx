@@ -10,6 +10,7 @@ const labels: Record<Tab, string> = {
   home: 'Início',
   cards: 'Cartões',
   debits: 'Débitos',
+  receipts: 'Entradas',
   list: 'Extrato',
   stats: 'Resumo',
 }
@@ -17,6 +18,7 @@ const labels: Record<Tab, string> = {
 function TabButton({ id }: { id: Tab }) {
   const { tab, navigate } = useWorkspace()
   const { colors, dark } = useTheme()
+  const { width } = useWindowDimensions()
   const active = tab === id
   const color = active ? (dark ? colors.strong : colors.ink) : colors.muted
   return (
@@ -33,7 +35,12 @@ function TabButton({ id }: { id: Tab }) {
         color={color}
         fill={active ? (dark ? '#621529' : colors.accent) : 'none'}
       />
-      <Typography variant="small" fit color={color} style={styles.caption}>
+      <Typography
+        variant="small"
+        fit
+        color={color}
+        style={[styles.caption, width < 375 && styles.smallCaption]}
+      >
         {labels[id]}
       </Typography>
     </Tap>
@@ -43,9 +50,17 @@ function TabButton({ id }: { id: Tab }) {
 export function TabBar() {
   const { colors } = useTheme()
   const { open, tab, card, filters } = useWorkspace()
-  const compact = useWindowDimensions().height < 700
+  const { height, width } = useWindowDimensions()
+  const compact = height < 700 || width < 365
+  const addLabel =
+    tab === 'debits'
+      ? 'Adicionar débito'
+      : tab === 'receipts'
+        ? 'Adicionar entrada automática'
+        : 'Novo lançamento'
   function add() {
     if (tab === 'debits') return open({ name: 'debit' })
+    if (tab === 'receipts') return open({ name: 'receipt' })
     open({
       name: 'transaction',
       paymentId: tab === 'cards' ? card?.id : filters.paymentId,
@@ -57,15 +72,15 @@ export function TabBar() {
       <TabButton id="home" />
       <TabButton id="cards" />
       <TabButton id="debits" />
-      <View style={styles.slot}>
+      <View style={[styles.slot, compact && styles.smallSlot]}>
         <View
           style={[
             styles.shadow,
-            { backgroundColor: colors.buttonShadow, marginTop: compact ? 0 : -38 },
+            { backgroundColor: colors.buttonShadow, marginTop: height < 700 ? 0 : -38 },
           ]}
         >
           <Tap
-            accessibilityLabel={tab === 'debits' ? 'Adicionar débito' : 'Novo lançamento'}
+            accessibilityLabel={addLabel}
             onPress={add}
             style={[
               styles.add,
@@ -77,6 +92,7 @@ export function TabBar() {
           </Tap>
         </View>
       </View>
+      <TabButton id="receipts" />
       <TabButton id="list" />
       <TabButton id="stats" />
     </View>
@@ -89,11 +105,13 @@ const styles = StyleSheet.create({
     borderTopWidth: 1.8,
     height: 70,
     alignItems: 'center',
-    paddingHorizontal: 5,
+    paddingHorizontal: 3,
   },
-  tab: { flex: 1, gap: 2, height: 62 },
+  tab: { flex: 1, minWidth: 0, gap: 2, height: 62 },
   slot: { width: 56, alignItems: 'center', justifyContent: 'center' },
-  caption: { fontSize: 11.5 },
+  smallSlot: { width: 46 },
+  caption: { fontSize: 11.5, letterSpacing: -0.25, maxWidth: '100%' },
+  smallCaption: { fontSize: 10, letterSpacing: -0.35 },
   shadow: { borderRadius: 32, paddingBottom: 3 },
   compact: { width: 45, height: 45 },
   add: { width: 51, height: 51, borderRadius: 31, borderWidth: 2 },

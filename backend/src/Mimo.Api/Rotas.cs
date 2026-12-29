@@ -39,6 +39,13 @@ public static class Rotas
         usuario.MapDelete("/debitos/{id}", (string usuario, string id, Banco banco, HttpContext http) =>
             banco.Alterar(usuario, http, u => u.ExcluirDebito(id)));
 
+        usuario.MapPost("/entradas-automaticas", (string usuario, EntradaAutomatica dados, Banco banco, HttpContext http) =>
+            banco.Alterar(usuario, http, u => u.SalvarEntrada(dados)));
+        usuario.MapPut("/entradas-automaticas/{id}", (string usuario, string id, EntradaAutomatica dados, Banco banco, HttpContext http) =>
+            banco.Alterar(usuario, http, u => u.SalvarEntrada(dados, id)));
+        usuario.MapDelete("/entradas-automaticas/{id}", (string usuario, string id, Banco banco, HttpContext http) =>
+            banco.Alterar(usuario, http, u => u.ExcluirEntrada(id)));
+
         usuario.MapPost("/lancamentos", (string usuario, Lancamento dados, Banco banco, HttpContext http) =>
             banco.Alterar(usuario, http, u => u.SalvarLancamento(dados)));
         usuario.MapPut("/lancamentos/{id}", (string usuario, string id, Lancamento dados, Banco banco, HttpContext http) =>

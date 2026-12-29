@@ -1,6 +1,13 @@
-import type { Card, Debit, Transaction, MovementType } from '@/domain/models'
+import type {
+  Card,
+  Debit,
+  RecurringIncome,
+  Series,
+  Transaction,
+  MovementType,
+} from '@/domain/models'
 
-export type Tab = 'home' | 'cards' | 'debits' | 'list' | 'stats'
+export type Tab = 'home' | 'cards' | 'debits' | 'receipts' | 'list' | 'stats'
 
 export type TransactionRoute = {
   name: 'transaction'
@@ -17,6 +24,7 @@ export type SheetRoute =
   | { name: 'calendar' }
   | { name: 'income' }
   | { name: 'debit'; debit?: Debit }
-  | { name: 'debitDetails'; debit: Debit }
+  | { name: 'receipt'; income?: RecurringIncome }
+  | { name: 'seriesDetails'; series: Series }
   | { name: 'card'; card?: Card }
   | { name: 'savings' }

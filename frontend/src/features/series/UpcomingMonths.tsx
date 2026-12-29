@@ -3,17 +3,20 @@ import { Tap } from '@/components/Button'
 import { Icon } from '@/components/Icon'
 import { SectionTitle } from '@/components/SectionTitle'
 import { Typography } from '@/components/Typography'
+import type { EntryType } from '@/domain/categories'
 import { monthLabel, monthOf } from '@/domain/dates'
 import { debitSummary } from '@/domain/debits'
 import { useWorkspace } from '@/state/WorkspaceProvider'
 import { useTheme } from '@/theme/ThemeProvider'
 
-export function UpcomingDebits() {
+export function UpcomingMonths({ kind }: { kind: EntryType }) {
   const { profile, month, changeMonth, money, hidden } = useWorkspace()
   const { colors } = useTheme()
+  const incoming = kind === 'income'
+  const label = incoming ? 'entradas' : 'débitos'
   const months = new Set(
     profile.transactions
-      .filter((t) => t.debitId && monthOf(t.date) > month)
+      .filter((t) => (incoming ? t.recurringIncomeId : t.debitId) && monthOf(t.date) > month)
       .map((t) => monthOf(t.date)),
   )
   if (!months.size) return null
@@ -25,18 +28,20 @@ export function UpcomingDebits() {
           .sort()
           .slice(0, 3)
           .map((next, i) => {
-            const { committed, remaining } = debitSummary(profile, next)
+            const { committed, remaining, scheduledIncome } = debitSummary(profile, next)
             const deficit = !hidden && remaining !== undefined && remaining < 0
             return (
               <Tap
                 key={next}
                 onPress={() => changeMonth(next)}
-                accessibilityLabel={'Ver débitos de ' + monthLabel(next)}
+                accessibilityLabel={'Ver ' + label + ' de ' + monthLabel(next)}
                 style={[styles.row, { borderColor: colors.line, borderTopWidth: i ? 1 : 0 }]}
               >
                 <View style={styles.info}>
                   <Typography variant="bold">{monthLabel(next)}</Typography>
-                  <Typography variant="small">{money(committed)} em débitos</Typography>
+                  <Typography variant="small">
+                    {money(incoming ? scheduledIncome : committed)} em {label}
+                  </Typography>
                 </View>
                 {remaining !== undefined && (
                   <View style={styles.amount}>

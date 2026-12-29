@@ -2,8 +2,8 @@ import { BalancesSheet } from '@/features/home/BalancesSheet'
 import { CalendarSheet } from '@/features/calendar/CalendarSheet'
 import { CardEditorSheet } from '@/features/cards/CardEditorSheet'
 import { IncomeSheet } from '@/features/debits/IncomeSheet'
-import { DebitEditor } from '@/features/debits/DebitEditor'
-import { DebitDetails } from '@/features/debits/DebitDetails'
+import { SeriesEditor } from '@/features/series/SeriesEditor'
+import { SeriesDetails } from '@/features/series/SeriesDetails'
 import { ProfilesSheet } from '@/features/profiles/ProfilesSheet'
 import { SavingsSheet } from '@/features/savings/SavingsSheet'
 import { SettingsSheet } from '@/features/settings/SettingsSheet'
@@ -17,9 +17,11 @@ export function SheetRouter() {
     case 'income':
       return <IncomeSheet />
     case 'debit':
-      return <DebitEditor debit={sheet.debit} />
-    case 'debitDetails':
-      return <DebitDetails debit={sheet.debit} />
+      return <SeriesEditor kind="expense" current={sheet.debit} />
+    case 'receipt':
+      return <SeriesEditor kind="income" current={sheet.income} />
+    case 'seriesDetails':
+      return <SeriesDetails series={sheet.series} />
     case 'balances':
       return <BalancesSheet />
     case 'profiles':

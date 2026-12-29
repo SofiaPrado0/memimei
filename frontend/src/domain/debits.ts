@@ -1,62 +1,23 @@
-import { categories } from './categories'
-import { daysInMonth, monthOf, pad, shiftMonth } from './dates'
 import { isExpense, monthlyEntries, total } from './ledger'
-import { walletId, type Card, type Debit, type Ledger, type Transaction } from './models'
+import type { Card, Debit, Ledger } from './models'
 import { maxAmountCents } from './money'
-
-export const maxInstallments = 120
-
-export function dueDate(firstDue: string, position: number) {
-  const month = shiftMonth(monthOf(firstDue), position - 1)
-  const day = Math.min(Number(firstDue.slice(-2)), daysInMonth(month))
-  return month + '-' + pad(day)
-}
-
-export function validMonth(month: string) {
-  return /^(19\d{2}|20\d{2}|21\d{2})-(0[1-9]|1[0-2])$/.test(month)
-}
+import { seriesEntries, validatePeriod, validateSeries } from './series'
 
 export function validateSchedule(debit: Debit) {
-  const { count, totalCents, firstDue, activeCount } = debit
-  if (!Number.isInteger(count) || count < 1 || count > maxInstallments)
-    return 'Escolha de 1 a 120 parcelas.'
-  if (!Number.isInteger(activeCount) || activeCount < 1 || activeCount > count)
-    return 'Confira a quantidade de parcelas ativas.'
+  const periodError = validatePeriod(debit)
+  if (periodError) return periodError
+  const { totalCents, count } = debit
   if (!Number.isSafeInteger(totalCents) || totalCents < count || totalCents > maxAmountCents)
     return 'O total deve cobrir ao menos R$ 0,01 por parcela e ser de até R$ 9.999.999,99.'
-  if (
-    !validMonth(monthOf(firstDue)) ||
-    !/-(0[1-9]|[12]\d|3[01])$/.test(firstDue) ||
-    dueDate(firstDue, 1) !== firstDue ||
-    dueDate(firstDue, count) > '2199-12-31'
-  )
-    return 'Confira o primeiro vencimento. A última parcela deve vencer até 2199.'
   return ''
 }
 
 export function validateDebit(debit: Debit, cards: Card[]) {
-  if (!debit.description.trim() || debit.description.trim().length > 60)
-    return 'Informe uma descrição de até 60 caracteres.'
-  if (categories[debit.categoryId]?.type !== 'expense') return 'Escolha uma categoria de saída.'
-  if (debit.accountId !== walletId && !cards.some((c) => c.id === debit.accountId))
-    return 'Selecione uma conta do seu perfil.'
-  return validateSchedule(debit)
+  return validateSeries(debit, cards, 'expense') || validateSchedule(debit)
 }
 
-export function installments(debit: Debit): Transaction[] {
-  const { id, description, accountId, categoryId, firstDue, totalCents, count } = debit
-  const base = Math.floor(totalCents / count)
-  const remainder = totalCents % count
-  return Array.from({ length: debit.activeCount }, (_, i) => ({
-    id: id + ':' + (i + 1),
-    debitId: id,
-    installment: i + 1,
-    date: dueDate(firstDue, i + 1),
-    amountCents: base + Number(i < remainder),
-    description,
-    accountId,
-    categoryId,
-  }))
+export function installments(debit: Debit) {
+  return seriesEntries(debit)
 }
 
 export function incomeForMonth(incomes: Record<string, number>, month: string) {
@@ -68,15 +29,21 @@ export function incomeForMonth(incomes: Record<string, number>, month: string) {
 }
 
 export function debitSummary(ledger: Ledger, month: string, draft?: Debit) {
-  const entries = monthlyEntries(ledger.transactions, month).filter(isExpense)
+  const monthEntries = monthlyEntries(ledger.transactions, month)
+  const entries = monthEntries.filter(isExpense)
   const otherExpenses = total(entries.filter((t) => !t.debitId))
   const automatic = entries.filter((t) => t.debitId && t.debitId !== draft?.id)
   if (draft) automatic.push(...monthlyEntries(installments(draft), month))
   const committed = total(automatic)
-  const income = incomeForMonth(ledger.monthlyIncomes, month)
+  const planned = incomeForMonth(ledger.monthlyIncomes, month)
+  const receipts = monthEntries.filter((t) => t.recurringIncomeId)
+  const scheduledIncome = total(receipts)
+  const income = planned ?? (receipts.length ? scheduledIncome : undefined)
   const afterDebits = income === undefined ? undefined : income - committed
   return {
     income,
+    scheduledIncome,
+    fromReceipts: planned === undefined && receipts.length > 0,
     committed,
     otherExpenses,
     afterDebits,

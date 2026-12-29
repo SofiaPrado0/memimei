@@ -1,6 +1,8 @@
 import { removalError, validateEntry } from './ledger'
 import { walletId } from './models'
-import { installments, validMonth, validateDebit } from './debits'
+import { installments, validateDebit } from './debits'
+import { validateRecurringIncome } from './recurringIncome'
+import { isAutomatic, seriesEntries, validMonth } from './series'
 import { maxAmountCents } from './money'
 import type {
   Card,
@@ -8,6 +10,7 @@ import type {
   UsersState,
   Ledger,
   Profile,
+  RecurringIncome,
   SavingsPlan,
   ThemeId,
   Transaction,
@@ -22,6 +25,8 @@ export type UserAction =
   | { type: 'setIncome'; month: string; incomeCents?: number }
   | { type: 'saveDebit'; debit: Debit }
   | { type: 'removeDebit'; id: string }
+  | { type: 'saveRecurringIncome'; income: RecurringIncome }
+  | { type: 'removeRecurringIncome'; id: string }
   | { type: 'renameProfile'; name: string }
   | { type: 'changeTheme'; themeId: ThemeId }
   | { type: 'saveCard'; card: Card }
@@ -70,6 +75,23 @@ function updateProfile(profile: Profile, action: ProfileAction): Profile {
         debits: profile.debits.filter((d) => d.id !== action.id),
         transactions: profile.transactions.filter((t) => t.debitId !== action.id),
       }
+    case 'saveRecurringIncome': {
+      const { income } = action
+      const error = validateRecurringIncome(income, profile.cards)
+      if (error) throw new Error(error)
+      const other = profile.transactions.filter((t) => t.recurringIncomeId !== income.id)
+      return {
+        ...profile,
+        recurringIncomes: upsert(profile.recurringIncomes, income),
+        transactions: [...seriesEntries(income), ...other],
+      }
+    }
+    case 'removeRecurringIncome':
+      return {
+        ...profile,
+        recurringIncomes: profile.recurringIncomes.filter((item) => item.id !== action.id),
+        transactions: profile.transactions.filter((t) => t.recurringIncomeId !== action.id),
+      }
     case 'setOpening':
       return { ...profile, openingCents: action.openingCents }
     case 'renameProfile':
@@ -91,17 +113,17 @@ function updateProfile(profile: Profile, action: ProfileAction): Profile {
     }
     case 'saveTransaction': {
       if (
-        action.transaction.debitId ||
-        profile.transactions.some((t) => t.id === action.transaction.id && t.debitId)
+        isAutomatic(action.transaction) ||
+        profile.transactions.some((t) => t.id === action.transaction.id && isAutomatic(t))
       )
-        throw new Error('Edite a compra na aba Débitos.')
+        throw new Error('Edite a série na aba Entradas ou Débitos.')
       const error = validateEntry(action.transaction, profile.cards)
       if (error) throw new Error(error)
       return { ...profile, transactions: upsert(profile.transactions, action.transaction) }
     }
     case 'removeTransaction':
-      if (profile.transactions.some((t) => t.id === action.id && t.debitId))
-        throw new Error('Exclua a compra na aba Débitos.')
+      if (profile.transactions.some((t) => t.id === action.id && isAutomatic(t)))
+        throw new Error('Exclua a série na aba Entradas ou Débitos.')
       return { ...profile, transactions: profile.transactions.filter((t) => t.id !== action.id) }
     case 'setPlan': {
       const plans = { ...profile.plans }

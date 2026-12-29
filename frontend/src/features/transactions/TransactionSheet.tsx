@@ -11,7 +11,7 @@ import { displayDate, monthOf } from '@/domain/dates'
 import { Calendar } from '@/features/calendar/Calendar'
 import type { TransactionRoute } from '@/navigation/routes'
 import { useTheme } from '@/theme/ThemeProvider'
-import { ExpenseCategory, IncomeCategories, TypeSwitch } from './EntryChoices'
+import { EntryCategory, IncomeCategories, TypeSwitch } from './EntryChoices'
 import { AccountChoices, MethodChoices } from './AccountChoices'
 import { TransferDetails } from './TransferDetails'
 import { ExpenseImpact } from './ExpenseImpact'
@@ -78,7 +78,7 @@ export function TransactionSheet({ route }: { route: TransactionRoute }) {
         }
       />
       {form.type === 'expense' && (
-        <ExpenseCategory selected={form.category} onChange={form.setCategory} />
+        <EntryCategory type="expense" selected={form.category} onChange={form.setCategory} />
       )}
       <View style={styles.date}>
         <Typography variant="label">Data</Typography>

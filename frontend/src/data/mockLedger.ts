@@ -30,6 +30,7 @@ export function mockLedger(today: string): Ledger {
   return {
     monthlyIncomes: { [previous]: 450000 },
     debits: [],
+    recurringIncomes: [],
     openingCents: 0,
     cards: [
       { id: 'purple', name: 'Roxinho', styleId: 'purple', openingCents: 0 },

@@ -20,19 +20,30 @@ interface Movement {
   accountId: string
   amountCents: number
   debitId?: string
+  recurringIncomeId?: string
   installment?: number
 }
 
-export interface Debit {
+export interface MonthlySeries {
   id: string
   description: string
   accountId: string
   categoryId: CategoryId
   firstDue: string
-  totalCents: number
   count: number
   activeCount: number
 }
+
+export interface Debit extends MonthlySeries {
+  totalCents: number
+}
+
+export interface RecurringIncome extends MonthlySeries {
+  amountCents: number
+  method?: PaymentMethod
+}
+
+export type Series = Debit | RecurringIncome
 
 export type Transaction = Movement &
   (
@@ -50,6 +61,7 @@ export interface SavingsPlan {
 export interface Ledger {
   monthlyIncomes: Record<string, number>
   debits: Debit[]
+  recurringIncomes: RecurringIncome[]
   openingCents: number
   transactions: Transaction[]
   cards: Card[]
@@ -73,5 +85,13 @@ export function createId() {
 }
 
 export function emptyLedger(): Ledger {
-  return { openingCents: 0, transactions: [], cards: [], plans: {}, debits: [], monthlyIncomes: {} }
+  return {
+    openingCents: 0,
+    transactions: [],
+    cards: [],
+    plans: {},
+    debits: [],
+    recurringIncomes: [],
+    monthlyIncomes: {},
+  }
 }

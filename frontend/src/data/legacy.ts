@@ -18,7 +18,7 @@ type LegacyTransaction = Pick<
 }
 type LegacyProfile = Omit<
   Profile,
-  'cards' | 'transactions' | 'openingCents' | 'debits' | 'monthlyIncomes'
+  'cards' | 'transactions' | 'openingCents' | 'debits' | 'recurringIncomes' | 'monthlyIncomes'
 > & {
   cards: Omit<Card, 'openingCents'>[]
   transactions: LegacyTransaction[]

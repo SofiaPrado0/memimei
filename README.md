@@ -1,14 +1,18 @@
 # memimei
 
-Agenda financeira pessoal em [React Native e Expo](frontend/README.md), com [API .NET 10 e PostgreSQL](backend/README.md). Cada pessoa tem seus próprios saldos, cartões, lançamentos, renda prevista, débitos automáticos, metas e tema. O seletor de usuários continua sem senha. Use o app em um ambiente privado.
+Agenda financeira pessoal em [React Native e Expo](frontend/README.md), com [API .NET 10 e PostgreSQL](backend/README.md). Cada pessoa tem seus próprios saldos, cartões, lançamentos, renda prevista, débitos e entradas automáticas, metas e tema. O seletor de usuários continua sem senha. Use o app em um ambiente privado.
+
+## Agendar recebimentos
+
+Em **Entradas → +**, informe o valor mensal, o primeiro recebimento, a quantidade de meses (1 a 120), a categoria e a conta de destino. Para receber R$ 3.000 por mês durante um ano, informe R$ 3.000 e 12 meses. A aba separa o que já entrou do que ainda falta receber. O saldo muda na data de cada lançamento.
+
+Se já registrou o salário deste mês no extrato, agende a primeira entrada para o próximo pagamento. O memimei registra movimentações no app e não faz operações bancárias.
 
 ## Planejar uma compra
 
-1. Informe sua renda líquida ao criar o perfil ou abra **Débitos → Definir renda**. O valor vale a partir do mês selecionado, até o próximo ajuste.
+1. A previsão usa a soma das entradas automáticas do mês. Se informar sua renda líquida ao criar o perfil ou em **Débitos → Definir renda**, esse valor tem prioridade até o próximo ajuste.
 2. Em **Novo débito**, escolha **Valor total** para dividir uma compra ou **Valor por mês** para repetir uma cobrança. Informe a quantidade, o primeiro vencimento, a categoria e a conta.
 3. Confira a previsão antes de salvar. Com renda de R$ 3.000, um computador de R$ 2.700 em 9 vezes compromete R$ 300 por mês (10%). Após as parcelas, sobram R$ 2.700. Se houver mais R$ 500 em saídas no mês, a sobra prevista será de R$ 2.200.
-
-A renda serve para planejar. Registre o salário recebido no extrato para atualizar o saldo. O memimei registra os débitos internamente e não realiza pagamentos bancários.
 
 ## Usar com PostgreSQL
 
@@ -38,7 +42,7 @@ Sem `EXPO_PUBLIC_API_URL`, o memimei usa apenas o armazenamento local do aparelh
 ## Conferir os valores
 
 - **Início → Ver saldos** mostra quanto há em cada conta hoje e permite ajustar os saldos iniciais.
-- **+ → Entrada** registra dinheiro recebido. **Saída** registra um gasto. Escolha a conta e, se quiser, indique Pix ou dinheiro.
-- **+ → Transferir** registra uma movimentação entre duas contas do mesmo usuário. Ela aparece uma vez no extrato e afeta os dois saldos.
-- **Extrato → lápis** permite corrigir ou excluir lançamentos manuais. Toque em uma parcela para abrir o débito correspondente, editar a série, cancelar as futuras ou excluir a compra inteira.
+- **Início → + → Entrada** registra um recebimento avulso. **Saída** registra um gasto. Escolha a conta e, se quiser, indique Pix ou dinheiro.
+- **Início → + → Transferir** registra uma movimentação entre duas contas do mesmo usuário. Ela aparece uma vez no extrato e afeta os dois saldos.
+- **Extrato → lápis** permite corrigir ou excluir lançamentos manuais. Toque em um recebimento automático ou em uma parcela para editar a série, cancelar os lançamentos futuros ou excluir a série inteira.
 - **Resultado do mês** considera as entradas e saídas do mês escolhido. O **saldo de hoje** inclui os valores iniciais e todo o histórico até hoje.

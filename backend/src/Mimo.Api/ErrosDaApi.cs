@@ -33,6 +33,9 @@ public sealed class ErrosDaApi(RequestDelegate next, ILogger<ErrosDaApi> logger)
                 "categoria_do_debito" => "Escolha uma categoria de saída.",
                 "total_do_debito" => "O total deve cobrir ao menos um centavo por parcela.",
                 "periodo_do_debito" => "Confira as datas de vencimento das parcelas.",
+                "conta_da_entrada" => "Confira a conta e as entradas automáticas vinculadas a ela.",
+                "categoria_da_entrada" => "Escolha uma categoria de entrada.",
+                "periodo_da_entrada" => "Confira as datas dos recebimentos.",
                 _ when erro.SqlState == "23505" => "Este registro já existe.",
                 _ => "Confira os valores e os vínculos informados."
             };

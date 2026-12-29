@@ -290,6 +290,29 @@ CREATE TABLE IF NOT EXISTS mimo.debitos_automaticos (
 
 CREATE INDEX IF NOT EXISTS debitos_por_conta ON mimo.debitos_automaticos (id_usuario, id_conta);
 
+CREATE TABLE IF NOT EXISTS mimo.entradas_automaticas (
+    id_usuario text NOT NULL REFERENCES mimo.usuarios (id) ON DELETE CASCADE,
+    id text NOT NULL DEFAULT gen_random_uuid()::text CHECK (id ~ '^[a-zA-Z0-9_-]{1,80}$'),
+    descricao text NOT NULL CHECK (length(descricao) <= 60 AND mimo.normalizar_texto(descricao) <> ''),
+    id_conta text NOT NULL,
+    id_categoria text NOT NULL,
+    tipo text GENERATED ALWAYS AS ('entrada'::text) STORED,
+    forma_recebimento text CHECK (forma_recebimento IN ('pix', 'dinheiro')),
+    primeiro_recebimento date NOT NULL,
+    valor_centavos integer NOT NULL CHECK (valor_centavos BETWEEN 1 AND 999999999),
+    quantidade_meses integer NOT NULL CHECK (quantidade_meses BETWEEN 1 AND 120),
+    meses_ativos integer NOT NULL CHECK (meses_ativos BETWEEN 1 AND quantidade_meses),
+    criado_em timestamptz NOT NULL DEFAULT clock_timestamp(),
+    atualizado_em timestamptz NOT NULL DEFAULT clock_timestamp(),
+    PRIMARY KEY (id_usuario, id),
+    CONSTRAINT conta_da_entrada FOREIGN KEY (id_usuario, id_conta) REFERENCES mimo.contas (id_usuario, id),
+    CONSTRAINT categoria_da_entrada FOREIGN KEY (id_categoria, tipo) REFERENCES mimo.categorias (id, tipo),
+    CONSTRAINT periodo_da_entrada CHECK (primeiro_recebimento >= DATE '1900-01-01'
+        AND primeiro_recebimento + (quantidade_meses - 1) * interval '1 month' < DATE '2200-01-01')
+);
+
+CREATE INDEX IF NOT EXISTS entradas_por_conta ON mimo.entradas_automaticas (id_usuario, id_conta);
+
 CREATE TABLE IF NOT EXISTS mimo.lancamentos (
     id_usuario text NOT NULL
         CONSTRAINT usuario_do_lancamento REFERENCES mimo.usuarios (id) ON DELETE CASCADE,
@@ -388,6 +411,22 @@ BEGIN
             );
     END IF;
 
+    IF NOT EXISTS (SELECT FROM pg_constraint WHERE conrelid = 'mimo.lancamentos'::regclass AND conname = 'entrada_do_recebimento') THEN
+        DROP VIEW IF EXISTS mimo.extrato;
+        DROP FUNCTION IF EXISTS mimo.previsao_mensal(text, date);
+        ALTER TABLE mimo.lancamentos
+            ADD COLUMN IF NOT EXISTS id_entrada_automatica text,
+            ADD COLUMN IF NOT EXISTS numero_recebimento integer,
+            ADD CONSTRAINT entrada_do_recebimento FOREIGN KEY (id_usuario, id_entrada_automatica)
+                REFERENCES mimo.entradas_automaticas (id_usuario, id) ON DELETE CASCADE,
+            ADD CONSTRAINT recebimento_unico UNIQUE (id_usuario, id_entrada_automatica, numero_recebimento),
+            ADD CONSTRAINT recebimento_valido CHECK (
+                (id_entrada_automatica IS NULL AND numero_recebimento IS NULL) OR
+                (id_entrada_automatica IS NOT NULL AND numero_recebimento IS NOT NULL
+                    AND numero_recebimento BETWEEN 1 AND 120 AND tipo = 'entrada' AND id_debito IS NULL)
+            );
+    END IF;
+
     IF NOT EXISTS (SELECT FROM pg_constraint WHERE conrelid = 'mimo.lancamentos'::regclass AND conname = 'operacao_valida') THEN
         ALTER TABLE mimo.lancamentos
             ADD CONSTRAINT conta_de_origem FOREIGN KEY (id_usuario, id_conta)
@@ -461,6 +500,40 @@ CREATE OR REPLACE TRIGGER atualizar_data_alteracao BEFORE UPDATE ON mimo.rendas_
 
 CREATE OR REPLACE TRIGGER atualizar_data_alteracao BEFORE UPDATE ON mimo.debitos_automaticos
     FOR EACH ROW EXECUTE FUNCTION mimo.registrar_atualizacao();
+
+CREATE OR REPLACE TRIGGER atualizar_data_alteracao BEFORE UPDATE ON mimo.entradas_automaticas
+    FOR EACH ROW EXECUTE FUNCTION mimo.registrar_atualizacao();
+
+CREATE OR REPLACE FUNCTION mimo.agendar_recebimentos()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    DELETE FROM mimo.lancamentos
+    WHERE id_usuario = NEW.id_usuario AND id_entrada_automatica = NEW.id
+        AND numero_recebimento > NEW.meses_ativos;
+
+    INSERT INTO mimo.lancamentos AS atual (
+        id_usuario, id_entrada_automatica, numero_recebimento, data_lancamento, descricao,
+        valor_centavos, tipo, id_conta, id_categoria, forma_pagamento
+    )
+    SELECT NEW.id_usuario, NEW.id, n, (NEW.primeiro_recebimento + (n - 1) * interval '1 month')::date,
+           NEW.descricao, NEW.valor_centavos, 'entrada', NEW.id_conta, NEW.id_categoria, NEW.forma_recebimento
+    FROM generate_series(1, NEW.meses_ativos) AS recebimentos(n)
+    ON CONFLICT ON CONSTRAINT recebimento_unico DO UPDATE
+    SET data_lancamento = excluded.data_lancamento, descricao = excluded.descricao,
+        valor_centavos = excluded.valor_centavos, id_conta = excluded.id_conta,
+        id_categoria = excluded.id_categoria, forma_pagamento = excluded.forma_pagamento
+    WHERE (atual.data_lancamento, atual.descricao, atual.valor_centavos,
+           atual.id_conta, atual.id_categoria, atual.forma_pagamento)
+        IS DISTINCT FROM (excluded.data_lancamento, excluded.descricao, excluded.valor_centavos,
+                          excluded.id_conta, excluded.id_categoria, excluded.forma_pagamento);
+    RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER agendar_recebimentos AFTER INSERT OR UPDATE ON mimo.entradas_automaticas
+    FOR EACH ROW EXECUTE FUNCTION mimo.agendar_recebimentos();
 
 CREATE OR REPLACE FUNCTION mimo.agendar_parcelas()
 RETURNS trigger
@@ -548,7 +621,7 @@ FULL JOIN mimo.metas_economia p USING (id_usuario, mes_referencia);
 
 CREATE OR REPLACE FUNCTION mimo.previsao_mensal(p_id_usuario text, p_mes date)
 RETURNS TABLE (
-    renda_centavos integer,
+    renda_centavos bigint,
     debitos_centavos bigint,
     outras_saidas_centavos bigint,
     apos_debitos_centavos bigint,
@@ -557,20 +630,23 @@ RETURNS TABLE (
 )
 LANGUAGE sql STABLE STRICT
 AS $$
-    WITH despesas AS (
+    WITH movimentos AS (
         SELECT coalesce(sum(valor_centavos) FILTER (WHERE id_debito IS NOT NULL), 0) AS debitos,
-               coalesce(sum(valor_centavos) FILTER (WHERE id_debito IS NULL), 0) AS outras
+               coalesce(sum(valor_centavos) FILTER (WHERE tipo = 'saida' AND id_debito IS NULL), 0) AS outras,
+               sum(valor_centavos) FILTER (WHERE id_entrada_automatica IS NOT NULL) AS recebimentos
         FROM mimo.lancamentos
-        WHERE id_usuario = p_id_usuario AND mes_referencia = mimo.inicio_do_mes(p_mes) AND tipo = 'saida'
+        WHERE id_usuario = p_id_usuario AND mes_referencia = mimo.inicio_do_mes(p_mes)
     ), renda AS (
-        SELECT valor_centavos AS valor
-        FROM mimo.rendas_mensais
-        WHERE id_usuario = p_id_usuario AND mes_inicio <= p_mes
-        ORDER BY mes_inicio DESC LIMIT 1
+        SELECT debitos, outras, coalesce((
+            SELECT valor_centavos FROM mimo.rendas_mensais
+            WHERE id_usuario = p_id_usuario AND mes_inicio <= p_mes
+            ORDER BY mes_inicio DESC LIMIT 1
+        ), recebimentos) AS valor
+        FROM movimentos
     )
     SELECT valor, debitos, outras, valor - debitos, valor - debitos - outras,
            round(100.0 * debitos / nullif(valor, 0), 1)
-    FROM despesas LEFT JOIN renda ON true
+    FROM renda
     WHERE EXISTS (SELECT FROM mimo.usuarios WHERE id = p_id_usuario)
 $$;
 
@@ -774,6 +850,15 @@ AS $$
             ) ORDER BY d.criado_em DESC, d.id)
             FROM mimo.debitos_automaticos d WHERE d.id_usuario = u.id
         ), '[]'::jsonb),
+        'entradas_automaticas', coalesce((
+            SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+                'id', e.id, 'descricao', e.descricao, 'id_conta', e.id_conta, 'id_categoria', e.id_categoria,
+                'primeiro_recebimento', e.primeiro_recebimento, 'valor_centavos', e.valor_centavos,
+                'quantidade_meses', e.quantidade_meses, 'meses_ativos', e.meses_ativos,
+                'forma_recebimento', e.forma_recebimento
+            )) ORDER BY e.criado_em DESC, e.id)
+            FROM mimo.entradas_automaticas e WHERE e.id_usuario = u.id
+        ), '[]'::jsonb),
         'contas', coalesce((
             SELECT jsonb_agg(jsonb_build_object(
                 'id', a.id_conta, 'nome', c.nome, 'id_estampa', c.id_estampa,
@@ -789,7 +874,8 @@ AS $$
                 'tipo', t.tipo, 'valor_centavos', t.valor_centavos, 'id_categoria', t.id_categoria,
                 'id_conta', t.id_conta, 'id_conta_destino', t.id_conta_destino,
                 'forma_pagamento', t.forma_pagamento, 'id_meta_contas', t.id_meta_contas,
-                'id_debito', t.id_debito, 'numero_parcela', t.numero_parcela
+                'id_debito', t.id_debito, 'numero_parcela', t.numero_parcela,
+                'id_entrada_automatica', t.id_entrada_automatica, 'numero_recebimento', t.numero_recebimento
             )) ORDER BY t.data_lancamento DESC, t.criado_em DESC, t.id)
             FROM mimo.lancamentos t WHERE t.id_usuario = u.id
         ), '[]'::jsonb),

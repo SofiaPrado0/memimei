@@ -3,7 +3,7 @@ import { Tap } from '@/components/Button'
 import { Icon } from '@/components/Icon'
 import { Select } from '@/components/Select'
 import { Typography } from '@/components/Typography'
-import { categories, categoriesFor, type CategoryId } from '@/domain/categories'
+import { categories, categoriesFor, type CategoryId, type EntryType } from '@/domain/categories'
 import type { MovementType } from '@/domain/models'
 import { useTheme } from '@/theme/ThemeProvider'
 import { CategoryBadge } from './CategoryBadge'
@@ -41,8 +41,12 @@ export function TypeSwitch({ selected, onChange }: ChoiceProps<MovementType>) {
   )
 }
 
-export function ExpenseCategory({ selected, onChange }: ChoiceProps<CategoryId>) {
-  const options = categoriesFor('expense').map((id) => ({ value: id, label: categories[id].label }))
+export function EntryCategory({
+  type,
+  selected,
+  onChange,
+}: ChoiceProps<CategoryId> & { type: EntryType }) {
+  const options = categoriesFor(type).map((id) => ({ value: id, label: categories[id].label }))
   return <Select label="Categoria" selected={selected} onChange={onChange} options={options} />
 }
 

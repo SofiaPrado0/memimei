@@ -16,7 +16,7 @@ function TotalButton({ type }: { type: EntryType }) {
   const label = incoming ? 'Entradas' : 'Saídas'
   return (
     <Tap
-      accessibilityLabel={label}
+      accessibilityLabel={'Ver ' + label.toLowerCase() + ' no extrato'}
       onPress={() => navigate('list', { type })}
       style={[styles.total, { gap: compact ? 6 : 9, paddingLeft: compact ? 9 : 13 }]}
     >

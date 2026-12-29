@@ -50,6 +50,8 @@ public sealed partial class DadosUsuario(NpgsqlConnection conexao, string usuari
             await SalvarRenda(mes, valor);
         foreach (var debito in (novo.Debitos ?? []).Reverse())
             await SalvarDebito(debito ?? throw new ErroDaOperacao(400, "Débito inválido."));
+        foreach (var entrada in (novo.EntradasAutomaticas ?? []).Reverse())
+            await SalvarEntrada(entrada ?? throw new ErroDaOperacao(400, "Entrada automática inválida."));
         foreach (var item in (novo.Lancamentos ?? []).Reverse())
             await SalvarLancamento(item ?? throw new ErroDaOperacao(400, "Lançamento inválido."));
     }
@@ -89,7 +91,8 @@ public sealed partial class DadosUsuario(NpgsqlConnection conexao, string usuari
             throw new ErroDaOperacao(409, "O cartão ainda tem um saldo inicial.");
         await using var realocar = new NpgsqlCommand("""
             UPDATE mimo.lancamentos SET id_conta = 'sem_cartao'
-            WHERE id_usuario = @usuario AND id_conta = @id AND tipo IN ('entrada', 'saida') AND id_debito IS NULL
+            WHERE id_usuario = @usuario AND id_conta = @id AND tipo IN ('entrada', 'saida')
+                AND id_debito IS NULL AND id_entrada_automatica IS NULL
             """, conexao);
         realocar.Parameters.AddWithValue("usuario", usuario);
         realocar.Parameters.AddWithValue("id", id);

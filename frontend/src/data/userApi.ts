@@ -7,6 +7,7 @@ import {
   encodeDebit,
   encodePlan,
   encodeProfile,
+  encodeRecurringIncome,
   encodeSettings,
   encodeTransaction,
   type ApiProfile,
@@ -92,6 +93,16 @@ export async function persistRemote(before: UsersState, after: UsersState, actio
     }
     case 'removeDebit':
       return mutate('/debitos/' + action.id, 'DELETE')
+    case 'saveRecurringIncome': {
+      const edit = previous.recurringIncomes.some((item) => item.id === action.income.id)
+      return mutate(
+        edit ? '/entradas-automaticas/' + action.income.id : '/entradas-automaticas',
+        edit ? 'PUT' : 'POST',
+        encodeRecurringIncome(action.income),
+      )
+    }
+    case 'removeRecurringIncome':
+      return mutate('/entradas-automaticas/' + action.id, 'DELETE')
     case 'setOpening':
     case 'renameProfile':
     case 'changeTheme':

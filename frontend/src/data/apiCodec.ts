@@ -1,11 +1,13 @@
 import { categories, type CategoryId } from '@/domain/categories'
 import type { CardStyleId } from '@/domain/cardStyles'
+import { isAutomatic } from '@/domain/series'
 import {
   emptyLedger,
   walletId,
   type Card,
   type Debit,
   type Profile,
+  type RecurringIncome,
   type SavingsPlan,
   type ThemeId,
   type Transaction,
@@ -111,6 +113,40 @@ function decodeDebit(item: ReturnType<typeof encodeDebit>): Debit {
   }
 }
 
+export function encodeRecurringIncome(income: RecurringIncome) {
+  return {
+    id: income.id,
+    descricao: income.description,
+    id_conta: income.accountId,
+    id_categoria: categoryCodes[income.categoryId],
+    primeiro_recebimento: income.firstDue,
+    valor_centavos: income.amountCents,
+    quantidade_meses: income.count,
+    meses_ativos: income.activeCount,
+    forma_recebimento: income.method === 'cash' ? 'dinheiro' : income.method,
+  }
+}
+
+function decodeMethod(code?: string) {
+  if (code === 'dinheiro') return 'cash'
+  if (code === 'pix') return 'pix'
+  return undefined
+}
+
+function decodeRecurringIncome(item: ReturnType<typeof encodeRecurringIncome>): RecurringIncome {
+  return {
+    id: item.id,
+    description: item.descricao,
+    accountId: item.id_conta,
+    categoryId: decode(categoryCodes, item.id_categoria),
+    firstDue: item.primeiro_recebimento,
+    amountCents: item.valor_centavos,
+    count: item.quantidade_meses,
+    activeCount: item.meses_ativos,
+    method: decodeMethod(item.forma_recebimento),
+  }
+}
+
 export function encodeTransaction(entry: Transaction) {
   const base = {
     id: entry.id,
@@ -145,7 +181,8 @@ export function encodeProfile(profile: Profile) {
     cartoes: profile.cards.map(encodeCard),
     rendas_mensais: profile.monthlyIncomes,
     debitos: profile.debits.map(encodeDebit),
-    lancamentos: profile.transactions.filter((t) => !t.debitId).map(encodeTransaction),
+    entradas_automaticas: profile.recurringIncomes.map(encodeRecurringIncome),
+    lancamentos: profile.transactions.filter((t) => !isAutomatic(t)).map(encodeTransaction),
     metas: Object.fromEntries(
       Object.entries(profile.plans).flatMap(([month, plan]) =>
         plan ? [[month, encodePlan(plan)]] : [],
@@ -171,9 +208,12 @@ export interface ApiProfile extends UserSummary {
   }[]
   rendas_mensais: Record<string, number>
   debitos: ReturnType<typeof encodeDebit>[]
+  entradas_automaticas: ReturnType<typeof encodeRecurringIncome>[]
   lancamentos: (ReturnType<typeof encodeTransaction> & {
     id_debito?: string
     numero_parcela?: number
+    id_entrada_automatica?: string
+    numero_recebimento?: number
   })[]
   metas: Record<string, ReturnType<typeof encodePlan>>
 }
@@ -195,19 +235,19 @@ function decodeTransaction(item: ApiProfile['lancamentos'][number]): Transaction
     ...base,
     categoryId: decode(categoryCodes, item.id_categoria),
     debitId: item.id_debito,
-    installment: item.numero_parcela,
-    method:
-      item.forma_pagamento === 'dinheiro'
-        ? 'cash'
-        : item.forma_pagamento === 'pix'
-          ? 'pix'
-          : undefined,
+    recurringIncomeId: item.id_entrada_automatica,
+    installment: item.numero_parcela ?? item.numero_recebimento,
+    method: decodeMethod(item.forma_pagamento),
     billPlanId: item.id_meta_contas,
   }
 }
 
 export function decodeProfile(item: ApiProfile): Profile {
-  if (!item.rendas_mensais || !Array.isArray(item.debitos))
+  if (
+    !item.rendas_mensais ||
+    !Array.isArray(item.debitos) ||
+    !Array.isArray(item.entradas_automaticas)
+  )
     throw new Error('Atualize a API e execute a migração do banco antes de usar o memimei.')
   const wallet = item.contas.find((c) => c.id === walletId)
   if (!wallet) throw new Error('A conta principal está indisponível.')
@@ -215,6 +255,7 @@ export function decodeProfile(item: ApiProfile): Profile {
     ...decodeSummary(item),
     version: item.versao,
     debits: item.debitos.map(decodeDebit),
+    recurringIncomes: item.entradas_automaticas.map(decodeRecurringIncome),
     monthlyIncomes: item.rendas_mensais,
     openingCents: wallet.saldo_inicial_centavos,
     cards: item.contas
