@@ -112,7 +112,8 @@ export function SettingsSheet() {
         <>
           <Typography variant="display">Modo local</Typography>
           <Typography variant="caption">
-            As alterações ficam neste aparelho. Use dados fictícios para testar.
+            Para guardar uma cópia antes de apagar os dados, toque na inicial do seu perfil e
+            escolha Exportar JSON.
           </Typography>
           <View style={styles.links}>
             <Button title="Começar do zero" kind="link" onPress={() => setReset('clear')} />

@@ -5,7 +5,10 @@ import { Field, ErrorMessage } from '@/components/Fields'
 import { Icon } from '@/components/Icon'
 import { Sheet } from '@/components/Sheet'
 import { Typography } from '@/components/Typography'
+import type { ProfileBackup } from '@/data/profileBackup'
 import { isNameTaken } from '@/domain/text'
+import { BackupActions } from '@/features/backup/BackupActions'
+import { BackupReview } from '@/features/backup/BackupReview'
 import { useUsers } from '@/state/UsersProvider'
 import { useWorkspace } from '@/state/WorkspaceProvider'
 import { useTheme } from '@/theme/ThemeProvider'
@@ -13,10 +16,11 @@ import { themes } from '@/theme/themes'
 import { Avatar } from './Avatar'
 
 export function ProfilesSheet() {
-  const { profile, createProfile, close } = useWorkspace()
+  const { profile, createProfile, close, navigate } = useWorkspace()
   const { users, dispatch } = useUsers()
   const { colors } = useTheme()
   const [editing, setEditing] = useState(false)
+  const [backup, setBackup] = useState<ProfileBackup>()
   const [name, setName] = useState(profile.name)
   const [error, setError] = useState('')
 
@@ -26,6 +30,17 @@ export function ProfilesSheet() {
     if (isNameTaken(users.profiles, clean, profile.id)) return setError('Esse nome já está em uso.')
     if (await dispatch({ type: 'renameProfile', name: clean })) close()
   }
+
+  if (backup)
+    return (
+      <Sheet title="Importar perfil" onBack={() => setBackup(undefined)}>
+        <BackupReview
+          backup={backup}
+          onCancel={() => setBackup(undefined)}
+          onFinish={() => navigate('home')}
+        />
+      </Sheet>
+    )
 
   if (editing)
     return (
@@ -78,6 +93,7 @@ export function ProfilesSheet() {
       </View>
       <Button title="Criar outro perfil" icon="plus" onPress={createProfile} />
       <Button title="Alterar meu nome" icon="edit" kind="link" onPress={() => setEditing(true)} />
+      <BackupActions profile={profile} onPreview={setBackup} />
       <Typography variant="caption">
         Cada usuário tem seus próprios saldos, cartões, lançamentos e metas. A troca de usuário é
         livre e sem senha.

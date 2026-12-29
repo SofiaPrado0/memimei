@@ -2,13 +2,14 @@
   "expo": {
     "name": "memimei",
     "slug": "mimo-financas",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/brand/icon.png",
     "scheme": "mimofinancas",
     "userInterfaceStyle": "light",
     "ios": { "supportsTablet": true },
     "android": {
+      "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/brand/adaptive.png",
         "backgroundColor": "#FFE5EE"

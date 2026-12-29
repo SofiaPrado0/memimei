@@ -1,6 +1,6 @@
 # memimei · Frontend
 
-Aplicativo de gestão financeira pessoal em React Native, Expo SDK 58 e TypeScript. O app pode gravar no PostgreSQL pela API do memimei ou funcionar no modo local com AsyncStorage. As telas usam componentes nativos e os mesmos temas do protótipo.
+Aplicativo de gestão financeira pessoal em React Native, Expo SDK 58 e TypeScript. No modo local, o memimei 2.0 guarda os perfis em JSON no celular ou no armazenamento do navegador. O uso da API com PostgreSQL é opcional.
 
 ## Rodar o projeto
 
@@ -43,9 +43,25 @@ O percentual compara os débitos do mês com a renda prevista. Sem ajuste de ren
 
 Toque no débito ou na parcela para ver os vencimentos. **Editar débito** recalcula a série inteira. **Cancelar futuras** mantém as parcelas já lançadas quando há vencimentos passados e futuros. **Excluir débito** remove toda a série após confirmação.
 
+## Backup por perfil
+
+Em **Usuários**, toque no perfil desejado e abra a inicial dele no topo. **Exportar JSON** cria uma cópia do perfil ativo. Ela guarda nome, tema, cartões, saldos iniciais, movimentações, renda prevista, metas e séries automáticas. Os saldos atuais são recalculados com base no histórico e na data do aparelho.
+
+- No Android, escolha uma pasta fora do app. Se o sistema bloquear a pasta principal de downloads, crie uma subpasta em Documentos.
+- No iOS, use **Salvar em Arquivos** e escolha uma pasta que continue acessível após a desinstalação.
+- Na web, confira a pasta de downloads do navegador.
+
+Antes de desinstalar, exporte novamente cada perfil que tiver alterações. Guarde os arquivos em local privado. Qualquer pessoa que tenha acesso ao JSON pode ler os dados.
+
+Na primeira tela ou em **Usuários**, toque em **Importar JSON**, escolha a cópia e confira os dados. O app usa o identificador do perfil para reconhecer uma restauração. Se apenas o nome coincidir, escolha outro apelido. Se o identificador já existir no aparelho, exporte o perfil atual antes de confirmar a substituição. O app não mescla lançamentos.
+
+O formato de backup tem os campos `app`, `version`, `exportedAt` e `profile`. A versão inicial do formato é 1. O limite por arquivo é 8 MB. A importação verifica valores, datas, vínculos, duplicatas e agendamentos antes de salvar. O arquivo interno `memimei.json` reúne os usuários locais. Para transferir uma pessoa, use sempre a cópia individual gerada pelo botão.
+
 ## Usar dados existentes
 
-O modo local lê o formato antigo automaticamente e mantém a chave original. Com a API configurada, o seletor exibe os usuários do PostgreSQL. Na tela de criação de perfil, escolha **Importar do aparelho** e confirme para copiar um único usuário ao banco. Se a tela inicial já mostrar um usuário, abra a inicial no topo e escolha **Criar outro perfil** para chegar à importação.
+No primeiro uso da versão 2.0 no celular, o app lê os dados locais anteriores do AsyncStorage se ainda estiverem na mesma instalação. Atualize sem desinstalar para preservar esses dados. Na web, a chave de armazenamento permanece a mesma.
+
+Com a API configurada, o seletor exibe os usuários do PostgreSQL. Para trazê-los para o modo local, exporte cada perfil com a API ligada, remova `EXPO_PUBLIC_API_URL`, reinicie o Expo e importe os arquivos. A importação de um JSON no modo conectado só aceita perfis novos. Para enviar um perfil local ao banco diretamente, escolha **Importar do aparelho** na tela de criação de perfil.
 
 O processo mantém a cópia local intacta e ignora IDs já presentes no banco. Se dois nomes forem iguais, diferencie os apelidos antes de importar. As duas cópias ficam independentes. Uma falha de conexão mantém o formulário aberto. Se houver dúvida sobre uma gravação, selecione o mesmo usuário novamente e confira o extrato.
 
@@ -60,6 +76,8 @@ O processo mantém a cópia local intacta e ignora IDs já presentes no banco. S
 | `src/domain` | Modelos, regras financeiras, filtros, datas e alterações de cada perfil |
 | `src/data/mockLedger.ts` | Cartões e lançamentos fictícios |
 | `src/data/userStorage.ts` e `legacy.ts` | Persistência local e migração dos perfis antigos |
+| `src/data/localStore*` e `backupFile*` | Arquivos do celular e armazenamento do navegador |
+| `src/features/backup`, `src/data/backupSchema.ts` e `profileBackup.ts` | Exportação, conferência e restauração de um perfil |
 | `src/data/userApi.ts` e `apiCodec.ts` | Requisições à API e correspondência dos códigos do catálogo |
 | `src/state` | Estado dos perfis, da tela atual e da data local |
 | `src/theme` | Cores, fontes e associação dos temas às imagens |
@@ -82,7 +100,7 @@ Se o app usa a API, atualize o catálogo com `dotnet run --project backend/src/M
 
 ## Dados e limites
 
-- Os perfis locais compartilham o aparelho. Qualquer pessoa com acesso ao app pode alternar entre eles. O armazenamento usa AsyncStorage sem criptografia. Use dados fictícios.
+- Os perfis locais compartilham o aparelho. Qualquer pessoa com acesso ao app pode alternar entre eles. Os arquivos JSON não têm senha nem criptografia própria.
 - No modo local, os dados ficam na instalação do app ou no navegador em uso. Limpar o armazenamento pode apagar os perfis. Não há sincronização entre dispositivos nem importação automática do protótipo HTML.
 - Os valores são inteiros em centavos. Datas usam o calendário local e as metas são identificadas pelo mês e pelo perfil.
 - O saldo de hoje inclui os saldos iniciais e o histórico de todas as contas até hoje. O resultado mensal considera o mês selecionado. Transferências não alteram os totais de entradas ou saídas. A sugestão de economia do mês atual só conta entradas recebidas até hoje e já desconta as saídas registradas, a meta e as contas restantes. O valor livre no início do dia é dividido pelos dias restantes, incluindo hoje. As compras do dia reduzem a sugestão. O app não movimenta dinheiro.

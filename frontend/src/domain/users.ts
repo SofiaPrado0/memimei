@@ -4,6 +4,7 @@ import { installments, validateDebit } from './debits'
 import { validateRecurringIncome } from './recurringIncome'
 import { isAutomatic, seriesEntries, validMonth } from './series'
 import { maxAmountCents } from './money'
+import { isNameTaken } from './text'
 import type {
   Card,
   Debit,
@@ -20,6 +21,7 @@ export const initialUsers: UsersState = { activeId: null, profiles: [] }
 
 export type UserAction =
   | { type: 'addProfile'; profile: Profile }
+  | { type: 'restoreProfile'; profile: Profile; replace: boolean }
   | { type: 'selectProfile'; id: string }
   | { type: 'setOpening'; openingCents: number }
   | { type: 'setIncome'; month: string; incomeCents?: number }
@@ -42,7 +44,10 @@ function upsert<T extends { id: string }>(items: T[], entry: T) {
   return [entry, ...items]
 }
 
-type ProfileAction = Exclude<UserAction, { type: 'selectProfile' | 'addProfile' }>
+type ProfileAction = Exclude<
+  UserAction,
+  { type: 'selectProfile' | 'addProfile' | 'restoreProfile' }
+>
 
 function updateProfile(profile: Profile, action: ProfileAction): Profile {
   switch (action.type) {
@@ -144,6 +149,14 @@ function updateProfile(profile: Profile, action: ProfileAction): Profile {
 }
 
 export function usersReducer(users: UsersState, action: UserAction): UsersState {
+  if (action.type === 'restoreProfile') {
+    const { profile, replace } = action
+    const existing = users.profiles.some((p) => p.id === profile.id)
+    if (replace !== existing) throw new Error('Confira o perfil antes de restaurar o backup.')
+    if (!profile.name.trim() || isNameTaken(users.profiles, profile.name, profile.id))
+      throw new Error('Escolha outro nome para este perfil.')
+    return { activeId: profile.id, profiles: upsert(users.profiles, profile) }
+  }
   if (action.type === 'addProfile')
     return { activeId: action.profile.id, profiles: [...users.profiles, action.profile] }
   if (action.type === 'selectProfile') {

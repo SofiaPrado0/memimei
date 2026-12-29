@@ -66,7 +66,9 @@ export async function loadRemote(activeId: string | null): Promise<UsersState> {
 export async function persistRemote(before: UsersState, after: UsersState, action: UserAction) {
   if (action.type === 'selectProfile') return loadRemote(action.id)
   const profile = selected(after)
-  if (action.type === 'addProfile') {
+  if (action.type === 'restoreProfile' && action.replace)
+    throw new Error('Um backup não pode substituir um perfil no servidor.')
+  if (action.type === 'addProfile' || action.type === 'restoreProfile') {
     const created = decodeProfile(await request<ApiProfile>('', 'POST', encodeProfile(profile)))
     return { activeId: created.id, profiles: [...before.profiles, created] }
   }

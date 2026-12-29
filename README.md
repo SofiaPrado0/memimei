@@ -1,6 +1,28 @@
-# memimei
+# memimei 2.0
 
-Agenda financeira pessoal em [React Native e Expo](frontend/README.md), com [API .NET 10 e PostgreSQL](backend/README.md). Cada pessoa tem seus próprios saldos, cartões, lançamentos, renda prevista, débitos e entradas automáticas, metas e tema. O seletor de usuários continua sem senha. Use o app em um ambiente privado.
+Agenda financeira pessoal em [React Native e Expo](frontend/README.md). O modo local salva os dados no aparelho e permite levar cada perfil para outra instalação com um arquivo JSON. A [API .NET 10 e o PostgreSQL](backend/README.md) são opcionais.
+
+## Começar sem servidor
+
+Na raiz do repositório, use o PowerShell com Node.js 24. Se houver um arquivo `.env` no frontend, retire dele a configuração de `EXPO_PUBLIC_API_URL` para usar o modo local.
+
+```powershell
+cd frontend
+Remove-Item Env:EXPO_PUBLIC_API_URL -ErrorAction SilentlyContinue
+npm ci
+npm start
+```
+
+Abra o projeto no Expo Go ou pressione `w` para testar no navegador. A versão instalada salva as alterações automaticamente. A cópia externa é manual.
+
+## Levar um perfil para outro aparelho
+
+1. Toque na inicial no topo do app. Confira o perfil ativo e toque em **Exportar JSON**. No Android, escolha uma pasta como Documentos, fora do app.
+2. Confira se o arquivo foi salvo antes de desinstalar. Se houver mais de um usuário, repita a exportação em cada perfil que quiser preservar.
+3. Depois de reinstalar, toque em **Importar JSON** na primeira tela. Se já tiver criado um perfil, use a mesma opção em **Usuários**.
+4. Confira o nome, a data e os totais antes de confirmar. Um backup do mesmo perfil substitui os dados dele apenas após confirmação. Os outros perfis continuam no aparelho.
+
+O JSON inclui dados financeiros sem criptografia. Mantenha a cópia em um local privado. Veja os [detalhes da restauração](frontend/README.md#backup-por-perfil).
 
 ## Agendar recebimentos
 

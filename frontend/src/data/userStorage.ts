@@ -2,19 +2,25 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { emptyLedger, type UsersState } from '@/domain/models'
 import { initialUsers, usersReducer, type UserAction } from '@/domain/users'
 import { migrateLocal } from './legacy'
+import { readLocalJson, writeLocalJson } from './localStore'
 import { connected, loadRemote, persistRemote } from './userApi'
 
-const key = '@mimo/users/v2'
 const activeKey = '@mimo/remote-user/v1'
 
 export async function loadLocal(): Promise<UsersState> {
-  const raw = await AsyncStorage.getItem(key)
-  if (raw) {
+  const current = await readLocalJson()
+  const raw = current ?? (await AsyncStorage.getItem('@mimo/users/v2'))
+  if (raw !== null) {
     const saved: UsersState = JSON.parse(raw)
-    return { ...saved, profiles: saved.profiles.map((p) => ({ ...emptyLedger(), ...p })) }
+    const users = { ...saved, profiles: saved.profiles.map((p) => ({ ...emptyLedger(), ...p })) }
+    if (current === null) await writeLocalJson(JSON.stringify(users))
+    return users
   }
   const legacy = await AsyncStorage.getItem('@mimo/local-family/v1')
-  return legacy ? migrateLocal(legacy) : initialUsers
+  if (!legacy) return initialUsers
+  const users = migrateLocal(legacy)
+  await writeLocalJson(JSON.stringify(users))
+  return users
 }
 
 export async function loadUsers() {
@@ -29,7 +35,7 @@ export async function loadUsers() {
 export async function saveUsers(users: UsersState, action: UserAction) {
   const next = usersReducer(users, action)
   if (!connected) {
-    await AsyncStorage.setItem(key, JSON.stringify(next))
+    await writeLocalJson(JSON.stringify(next))
     return next
   }
   const saved = await persistRemote(users, next, action)

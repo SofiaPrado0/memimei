@@ -1,7 +1,8 @@
 import type { CardStyleId } from './cardStyles'
 import type { CategoryId, EntryType } from './categories'
 
-export type ThemeId = 'snoopy' | 'kitty' | 'happy' | 'spider' | 'talitah'
+export const themeIds = ['snoopy', 'kitty', 'happy', 'spider', 'talitah'] as const
+export type ThemeId = (typeof themeIds)[number]
 export type PaymentMethod = 'pix' | 'cash'
 export type MovementType = EntryType | 'transfer'
 export const walletId = 'sem_cartao'

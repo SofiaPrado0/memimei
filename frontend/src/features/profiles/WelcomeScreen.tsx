@@ -15,10 +15,13 @@ import { Frame } from '@/components/Frame'
 import { Typography } from '@/components/Typography'
 import { connected } from '@/data/userApi'
 import { mockLedger } from '@/data/mockLedger'
+import type { ProfileBackup } from '@/data/profileBackup'
 import { localDate, monthOf } from '@/domain/dates'
 import { parseCents } from '@/domain/money'
 import { createId, emptyLedger, type Profile, type ThemeId } from '@/domain/models'
 import { isNameTaken } from '@/domain/text'
+import { BackupActions } from '@/features/backup/BackupActions'
+import { BackupReview } from '@/features/backup/BackupReview'
 import { useUsers } from '@/state/UsersProvider'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 import { themeList, themes } from '@/theme/themes'
@@ -33,6 +36,7 @@ interface Props {
 export function WelcomeScreen({ current, onFinish }: Props) {
   const { users, dispatch } = useUsers()
   const [name, setName] = useState('')
+  const [backup, setBackup] = useState<ProfileBackup>()
   const [income, setIncome] = useState('')
   const [error, setError] = useState('')
   const [themeId, setThemeId] = useState<ThemeId>(current?.themeId ?? 'kitty')
@@ -60,6 +64,30 @@ export function WelcomeScreen({ current, onFinish }: Props) {
       return
     onFinish()
   }
+
+  if (backup)
+    return (
+      <ThemeProvider id={backup.profile.themeId}>
+        <Frame>
+          <KeyboardAvoidingView
+            style={styles.flex}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          >
+            <ScrollView
+              contentContainerStyle={[styles.form, { gap: 20 }]}
+              keyboardShouldPersistTaps="handled"
+            >
+              <Typography variant="title">Importar perfil</Typography>
+              <BackupReview
+                backup={backup}
+                onCancel={() => setBackup(undefined)}
+                onFinish={onFinish}
+              />
+            </ScrollView>
+          </KeyboardAvoidingView>
+        </Frame>
+      </ThemeProvider>
+    )
 
   return (
     <ThemeProvider id={themeId}>
@@ -101,9 +129,7 @@ export function WelcomeScreen({ current, onFinish }: Props) {
                 <Typography center variant="title" style={{ fontSize: compact ? 25 : 28 }}>
                   {current ? 'Novo perfil' : 'Como você se chama?'}
                 </Typography>
-                <Typography center variant="caption" style={styles.lead}>
-                  Seus cartões, saldos e metas ficam no seu perfil.
-                </Typography>
+                <BackupActions onPreview={setBackup} />
               </View>
               <Field
                 icon="user"
@@ -179,7 +205,6 @@ const styles = StyleSheet.create({
   brand: { height: 57 },
   form: { flexGrow: 1, paddingVertical: 19, paddingHorizontal: 20, justifyContent: 'center' },
   prompt: { gap: 6 },
-  lead: { fontSize: 14 },
   options: { gap: 6 },
   grid: {
     flexDirection: 'row',
@@ -188,6 +213,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     rowGap: 4,
   },
-  actions: { gap: 5 },
+  actions: { gap: 10 },
   note: { maxWidth: 314, alignSelf: 'center', lineHeight: 17 },
 })

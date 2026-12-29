@@ -2,6 +2,8 @@ import Svg, { Circle, G, Path, Rect } from 'react-native-svg'
 import { useTheme } from '@/theme/ThemeProvider'
 
 const shapes = {
+  exportFile: <Path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />,
+  importFile: <Path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5" />,
   receipts: (
     <>
       <Rect x="3" y="4.5" width="18" height="16" rx="4" />
