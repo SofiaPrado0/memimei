@@ -1,4 +1,5 @@
-import { Image, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
+import { BackgroundArt } from '@/components/BackgroundArt'
 import { Tap } from '@/components/Button'
 import { Typography } from '@/components/Typography'
 import type { CardStyleId } from '@/domain/cardStyles'
@@ -28,10 +29,11 @@ export function BankCard({ styleId, name, amount, large = false, onPress }: Prop
         },
       ]}
     >
-      <Image source={style.image} style={styles.art} resizeMode="stretch" />
+      <BackgroundArt source={style.image} />
+      {style.text === 'white' && <View pointerEvents="none" style={styles.shade} />}
       <Typography
         variant="bold"
-        numberOfLines={1}
+        fit
         color={style.text}
         style={{ fontSize: large ? 19 : 13 }}
       >
@@ -55,7 +57,10 @@ export function BankCard({ styleId, name, amount, large = false, onPress }: Prop
 
 const styles = StyleSheet.create({
   outer: { width: '100%' },
-  art: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
+  shade: {
+    ...StyleSheet.absoluteFill,
+    backgroundImage: 'linear-gradient(180deg, #13091e00 28%, #13091e66 100%)',
+  },
   card: {
     aspectRatio: 200 / 118,
     width: '100%',

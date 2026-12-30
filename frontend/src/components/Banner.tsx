@@ -1,17 +1,12 @@
 import type { PropsWithChildren } from 'react'
 import { Image, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useTheme } from '@/theme/ThemeProvider'
+import { BackgroundArt } from './BackgroundArt'
 import { TalitahBanner } from './TalitahArtwork'
 
 export function Backdrop({ chart = false, opacity = 1 }: { chart?: boolean; opacity?: number }) {
   const { art } = useTheme()
-  return (
-    <Image
-      source={chart ? art.chart : art.scene}
-      resizeMode="stretch"
-      style={[styles.background, { opacity }]}
-    />
-  )
+  return <BackgroundArt source={chart ? art.chart : art.scene} opacity={opacity} />
 }
 
 export function Banner({
@@ -28,7 +23,7 @@ export function Banner({
         <TalitahBanner calendar={calendar} />
       ) : (
         <>
-          <Image source={art.banner} resizeMode="stretch" style={styles.background} />
+          <BackgroundArt source={art.banner} />
           <Image
             source={calendar ? art.calendar : art.mascot}
             resizeMode="contain"
@@ -43,7 +38,6 @@ export function Banner({
 
 const styles = StyleSheet.create({
   banner: { justifyContent: 'center', overflow: 'hidden' },
-  background: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
   mascot: { position: 'absolute', bottom: 0, right: '2%' },
   content: { marginLeft: '4.5%', width: '54%', gap: 4, alignItems: 'flex-start' },
 })

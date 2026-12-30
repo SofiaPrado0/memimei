@@ -41,11 +41,12 @@ function TotalButton({ type }: { type: EntryType }) {
 }
 
 export function BalanceCard() {
-  const { totals, current, money, hidden, toggleAmounts, open } = useWorkspace()
+  const { totals, current, entries, today, money, hidden, toggleAmounts, open } = useWorkspace()
   const { colors, portrait, balanceHeight } = useTheme()
   const { width, height } = useWindowDimensions()
   const small = width < 365 || height < 720
   const balance = money(current.balance)
+  const projected = entries.some((entry) => entry.date > today && !entry.destinationId)
   const normalSize = small ? 26 : 31
   const balanceSize = portrait
     ? Math.min(normalSize, Math.floor((Math.min(width, 380) - 36) / balance.length))
@@ -77,10 +78,10 @@ export function BalanceCard() {
           </Tap>
         </Banner>
         <View style={[styles.month, { borderColor: colors.outline, backgroundColor: colors.soft }]}>
-          <Typography variant="caption" color={colors.ink}>
-            Resultado do mês
+          <Typography variant="caption" color={colors.ink} style={styles.monthLabel}>
+            {projected ? 'Previsão do mês' : 'Resultado do mês'}
           </Typography>
-          <Typography variant="label" fit>
+          <Typography variant="label" fit style={styles.monthValue}>
             {money(totals.balance)}
           </Typography>
         </View>
@@ -109,6 +110,8 @@ const styles = StyleSheet.create({
     borderTopWidth: 1.5,
   },
   balance: { letterSpacing: -0.9, width: '100%' },
+  monthLabel: { flexShrink: 1 },
+  monthValue: { maxWidth: '55%' },
   summary: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1.5 },
   divider: { height: '58%', width: 1, opacity: 0.65 },
   total: { flex: 1, flexDirection: 'row', justifyContent: 'flex-start', alignSelf: 'stretch' },

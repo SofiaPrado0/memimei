@@ -27,9 +27,15 @@ export function TransactionRow({ entry, accountId }: { entry: Transaction; accou
   const prefix = category && incoming && category !== entry.description ? category + ' · ' : ''
   const sign = hidden || (entry.destinationId && !accountId) ? '' : incoming ? '+ ' : '− '
   const value = sign + money(entry.amountCents)
+  const date = shortDay(entry.date, today)
+  const scheduled = entry.date > today
+  const status = entry.destinationId ? 'Agendada' : incoming ? 'A receber' : 'A pagar'
+  const dateLabel = scheduled ? status + ' · ' + date : date
   return (
     <Tap
-      accessibilityLabel={action + entry.description + ', ' + detail + method + ', ' + value}
+      accessibilityLabel={
+        action + entry.description + ', ' + detail + method + ', ' + value + ', ' + dateLabel
+      }
       style={[
         styles.row,
         { borderColor: colors.line },
@@ -61,8 +67,13 @@ export function TransactionRow({ entry, accountId }: { entry: Transaction; accou
             {prefix}
             {method}
           </Typography>
-          <Typography variant="small">· {shortDay(entry.date, today)}</Typography>
+          {!scheduled && <Typography variant="small">· {date}</Typography>}
         </View>
+        {scheduled && (
+          <Typography variant="small" color={colors.strong}>
+            {dateLabel}
+          </Typography>
+        )}
       </View>
       <Typography
         variant="amount"

@@ -1,4 +1,5 @@
 import { Image, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { BackgroundArt } from '@/components/BackgroundArt'
 import { CircleButton, Tap } from '@/components/Button'
 import { Icon } from '@/components/Icon'
 import { Typography } from '@/components/Typography'
@@ -17,7 +18,7 @@ export function Header() {
 
   return (
     <View style={[styles.row, { height: height < 740 ? 60 : 73, gap: compact ? 5 : 7 }]}>
-      <Image source={art.header} resizeMode="stretch" style={styles.art} />
+      <BackgroundArt source={art.header} />
       <View style={styles.logo}>
         <Image
           accessibilityLabel="memimei"
@@ -62,7 +63,6 @@ export function Header() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 15 },
-  art: { position: 'absolute', width: '100%', height: '100%', top: 0, left: 0 },
   logo: { flex: 1, minWidth: 85 },
   month: {
     flexDirection: 'row',

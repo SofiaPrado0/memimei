@@ -72,7 +72,7 @@ export function HomeScreen() {
         </View>
       </View>
       <View>
-        <SectionTitle title="Últimos lançamentos" sticker="second">
+        <SectionTitle title="Lançamentos do mês" sticker="second">
           <Button title="Ver todos" after="next" kind="link" onPress={() => navigate('list')} />
         </SectionTitle>
         {recent.length ? (
